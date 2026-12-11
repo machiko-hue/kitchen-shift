@@ -111,7 +111,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="status" id="pasteStatus"></div>
 </details>
 <div class="hint" style="margin-top:12px">手で入力するときは、下のボタンで入れたいものを選んでからマスをタップしてください。同じものが入ったマスをもう一度タップすると消えます。</div>
-<div class="modes pmodes"><button data-v="B" class="on">B</button><button data-v="Ⓑ">Ⓑ<small>まかない</small></button><button data-v="A">A</button><button data-v="／">／<small>休み</small></button><button data-v="">消す</button></div>
+<div class="modes pmodes"><button data-v="B" class="on">B</button><button data-v="Ⓑ">Ⓑ<small>まかない</small></button><button data-v="A">A</button><button data-v="Ⓐ">Ⓐ<small>朝食+</small></button><button data-v="／">／<small>休み</small></button><button data-v="">消す</button></div>
 <div class="scroll" style="margin-top:4px"><table class="grid" id="prevGrid"></table></div>
 </section>
 
@@ -130,12 +130,35 @@ details summary{cursor:pointer;font-weight:600}
 <div class="names" id="names"></div>
 <div style="margin-top:12px">
 <div class="hint">正社員（1〜5）の休み日数は「1. 期間」の月度ごとの欄で設定します。</div>
-<label class="row">7の休み <input type="number" id="off7min" min="4" max="14"> 〜 <input type="number" id="off7max" min="4" max="14"> 日</label>
+<div class="getsudo" style="margin:4px 0 8px">
+ <div style="font-weight:700">8の在籍（朝食ベース）</div>
+ <label class="row"><input type="checkbox" id="no8" style="width:20px;height:20px"> 8はいない（全期間使わない）</label>
+ <label class="row">初出勤日 <input type="date" id="first8"> <button class="small" id="clearFirst8">消す</button></label>
+ <label class="row">最終勤務日 <input type="date" id="last8"> <button class="small" id="clearLast8">消す</button></label>
+</div>
+<div class="getsudo" style="margin:4px 0 8px">
+ <div style="font-weight:700">朝食番の決め方（7・8がいない時）</div>
+ <label class="row">7がいない日の8 <select id="mode8" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
+ <label class="row">8がいない日の7 <select id="mode7" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
+ <label class="row">朝食＋日勤の人が朝食を休む曜日 <select id="coverWd" style="font-size:15px;padding:6px"><option value="-1">なし</option><option value="2">水</option><option value="3">木</option><option value="4">金</option><option value="5">土</option><option value="6">日</option></select></label>
+ <label class="row">その曜日の朝食番 <select id="coverBy" style="font-size:15px;padding:6px"><option value="R">正社員（1〜5を順番に）</option><option value="6">6</option></select></label>
+ <label class="row">正社員の朝食番、次は <select id="rotNext" style="font-size:15px;padding:6px"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select> から</label>
+ <label class="row"><input type="checkbox" id="bfMk" style="width:20px;height:20px"> 正社員の朝食番は日勤に加えて、その日のまかないも担当する（Ⓐ）</label>
+ <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。朝食＋日勤の人は「朝食を休む曜日」はお休みになり、代わりの人が朝食番をします。</div>
+</div>
+<div class="getsudo" style="margin:4px 0 8px">
+ <div style="font-weight:700">7の在籍</div>
+ <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
+ <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
+ <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
+ <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
+</div>
+<label class="row">7の休み <input type="number" id="off7min" min="4" max="14"> 〜 <input type="number" id="off7max" min="4" max="14"> 日（全期間いる場合）</label>
 <label class="row">1・2の連勤上限 <input type="number" id="run12" min="3" max="7"> 日</label>
 <label class="row">3〜5・7の連勤上限 <input type="number" id="run35" min="4" max="8"> 日（できれば1日少なく）</label>
 <label class="row">B（日勤）の最低人数 <input type="number" id="minB" min="1" max="6"> 人</label>
 </div>
-<div class="hint" style="margin-top:8px">そのほかのルール（固定）：月〜水は1か2のどちらか1人だけ出勤／金土日は1〜5全員出勤（4・5はどうしても無理な時だけ日曜休み可、希望休を除く）／4か5は毎日どちらか出勤／朝食番Aは月火＝6、水〜日＝8、8が休みの日は7がA／まかない当番は均等・中2日以上空ける（中1日は1人月1回まで）・1回の連勤で2回まで／できるだけ2連休／日曜に4・5のどちらかが休みの日は、4・5はまかない当番にしない</div>
+<div class="hint" style="margin-top:8px">そのほかのルール（固定）：月〜水は1か2のどちらか1人だけ出勤／金土日は1〜5全員出勤（希望休を除く。7が日勤にいない日は、どうしても組めない時だけ3〜5が休む）／4か5は毎日どちらか出勤（どうしても組めない時だけ、月〜木に2人とも休む日を作る）／朝食番Aは月火＝6、水〜日＝8、8が休みの日は7がA／まかない当番は均等・中2日以上空ける（中1日は1人月1回まで）・1回の連勤で2回まで／できるだけ2連休</div>
 </details>
 </section>
 
@@ -163,7 +186,7 @@ details summary{cursor:pointer;font-weight:600}
 const MEMBERS=8;
 const WD="月火水木金土日";
 const PREV_CYCLE=["","B","Ⓑ","A","／"];
-const DEF={start:null,end:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,run12:5,run35:7,minB:3};
+const DEF={start:null,end:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
 let st;
 function load(){try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem("kitchenShift")||"{}"))}catch(e){st=Object.assign({},DEF)}
  if(!Array.isArray(st.names)||st.names.length!==MEMBERS)st.names=Array(MEMBERS).fill("");}
@@ -214,6 +237,23 @@ $("offMonth").addEventListener("input",()=>{const v=parseInt($("offMonth").value
 
 // ---------- UI: names & settings ----------
 function renderNames(){const box=$("names");box.innerHTML="";for(let i=0;i<MEMBERS;i++){const l=document.createElement("label");l.innerHTML="<span>"+(i+1)+"</span>";const inp=document.createElement("input");inp.type="text";inp.value=st.names[i];inp.placeholder=String(i+1);inp.addEventListener("input",()=>{st.names[i]=inp.value;save();renderHope();renderPrev()});l.appendChild(inp);box.appendChild(l)}}
+$("no7").checked=!!st.no7;$("last7").value=st.last7||"";$("first7").value=st.first7||"";
+$("no7").addEventListener("change",()=>{st.no7=$("no7").checked;save();renderPeriod()});
+$("last7").addEventListener("change",()=>{st.last7=$("last7").value||"";save();renderPeriod()});
+$("first7").addEventListener("change",()=>{st.first7=$("first7").value||"";save();renderPeriod()});
+$("clearFirst7").addEventListener("click",()=>{st.first7="";$("first7").value="";save();renderPeriod()});
+$("clearLast7").addEventListener("click",()=>{st.last7="";$("last7").value="";save();renderPeriod()});
+$("no8").checked=!!st.no8;$("last8").value=st.last8||"";$("first8").value=st.first8||"";
+[["no8","checked"]].forEach(()=>{});
+$("no8").addEventListener("change",()=>{st.no8=$("no8").checked;save()});
+$("first8").addEventListener("change",()=>{st.first8=$("first8").value||"";save()});
+$("last8").addEventListener("change",()=>{st.last8=$("last8").value||"";save()});
+$("clearFirst8").addEventListener("click",()=>{st.first8="";$("first8").value="";save()});
+$("clearLast8").addEventListener("click",()=>{st.last8="";$("last8").value="";save()});
+["mode8","mode7","coverWd","coverBy","rotNext"].forEach(id=>{const el=$(id);el.value=String(st[id]);el.addEventListener("change",()=>{st[id]=(id==="coverWd"||id==="rotNext")?parseInt(el.value,10):el.value;save()})});
+$("bfMk").checked=st.bfMk!==false;$("bfMk").addEventListener("change",()=>{st.bfMk=$("bfMk").checked;save()});
+function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!!st.first8&&k<st.first8)}
+function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
 ["off7min","off7max","run12","run35","minB"].forEach(k=>{const el=$(k);el.value=st[k];el.addEventListener("change",()=>{const v=parseInt(el.value,10);if(!isNaN(v)){st[k]=v;save();renderPeriod()}})});
 
 function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
@@ -253,7 +293,7 @@ function readPrompt(){const days=prevDays();const labels=days.map(d=>md(d)+"("+W
  return "これはホテル厨房の手書きシフト表の写真です。表の上に日付と曜日の見出しがあり、左の名前欄は隠されていることがあります。\n"+
  "行は上から順に：メンバー1〜5（主にBの行）、空き行、メンバー6（月火だけAが書かれる行）、空き行、メンバー7（主にBの行）、メンバー8（主にAの行）です。空き行は数えないでください。\n"+
  "次の"+days.length+"日分の列だけを読み取ってください："+labels.join("、")+"。\n"+
- "各マスは次のどれかで答えてください：\"B\"＝B、\"Ⓑ\"＝丸で囲まれたB、\"A\"＝A、\"／\"＝斜線や×（休み）、\"\"＝空欄。\n"+
+ "各マスは次のどれかで答えてください：\"B\"＝B、\"Ⓑ\"＝丸で囲まれたB、\"Ⓐ\"＝丸で囲まれたA、\"A\"＝A、\"／\"＝斜線や×（休み）、\"\"＝空欄。\n"+
  "メンバー1,2,3,4,5,7について、古い日付から順に"+days.length+"個ずつの配列で、JSONだけを出力してください。説明は不要です。\n"+
  "形式：{\"1\":[…],\"2\":[…],\"3\":[…],\"4\":[…],\"5\":[…],\"7\":[…]}\n"+
  "写真にその日付の列が無い場合は、その列を\"?\"にしてください。"}
@@ -262,7 +302,7 @@ function applyPrevText(text){const days=prevDays();
   const obj=JSON.parse(m[0]);let n=0,unk=0;
   PREV_MEMBERS.forEach(p=>{const arr=obj[String(p+1)];if(!Array.isArray(arr))return;days.forEach((d,i)=>{let v=String(arr[i]==null?"":arr[i]).trim();
    if(v==="?"){unk++;return}
-   if(/^[Ⓑⓑ]$|^\(B\)$|^○B$|^B○$/.test(v))v="Ⓑ";else if(/^[BＢ]$/.test(v))v="B";else if(/^[AＡ]$/.test(v))v="A";else if(/^[\/／×xX✕]$/.test(v))v="／";else v="";
+   if(/^[Ⓑⓑ]$|^\(B\)$|^○B$|^B○$/.test(v))v="Ⓑ";else if(/^[Ⓐⓐ]$|^\(A\)$|^○A$|^A○$/.test(v))v="Ⓐ";else if(/^[BＢ]$/.test(v))v="B";else if(/^[AＡ]$/.test(v))v="A";else if(/^[\/／×xX✕]$/.test(v))v="／";else v="";
    const k=p+":"+key(d);if(v)st.prev[k]=v;else delete st.prev[k];n++})});
   if(!n)throw new Error("メンバーの行が見つかりません");
   save();renderPrev();
@@ -290,18 +330,18 @@ function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<
 self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
  // person index: 0-4 = members1-5, 5 = member7
  const P=6, mem=[0,1,2,3,4,6];
- const hopeOff=[];for(let k=0;k<P;k++)hopeOff.push(c.hope[mem[k]]);
+ const hopeOff=[];for(let k=0;k<P;k++)hopeOff.push(k===5?c.hope[6].map((v,i)=>v||c.gone7[i]||(c.lock7[i]&&!c.on7[i])):c.hope[mem[k]]);
  const fixA7=c.fixA7;
- const fixedOn=[];for(let k=0;k<P;k++){const a=new Array(D).fill(false);if(k===5)for(let i=0;i<D;i++)if(fixA7[i])a[i]=true;for(let i=0;i<D;i++)if(c.force[mem[k]][i]&&!hopeOff[k][i])a[i]=true;fixedOn.push(a)}
+ const fixedOn=[];for(let k=0;k<P;k++){const a=new Array(D).fill(false);if(k===5)for(let i=0;i<D;i++)if(fixA7[i]||c.on7[i])a[i]=true;for(let i=0;i<D;i++)if(c.force[mem[k]][i]&&!hopeOff[k][i])a[i]=true;fixedOn.push(a)}
  const lim=k=>k<2?c.run12:c.run35;
  let SW=1;
  function score(S){let s=0,t=0;
-  for(let i=0;i<D;i++){let regs=0;for(let k=0;k<5;k++)regs+=S[k][i];const b=regs+(S[5][i]&&!fixA7[i]?1:0);const w=wd[i];
+  for(let i=0;i<D;i++){let regs=0;for(let k=0;k<5;k++)regs+=S[k][i];const b=regs+(S[5][i]&&c.b7[i]?1:0)+c.xB[i];const w=wd[i];
    const one2=S[0][i]+S[1][i];
    if(w<3){if(one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
-   if(w>=4)for(let k=0;k<5;k++)if(!S[k][i]&&!hopeOff[k][i])s+=(w===6&&k>=3)?500:1000;
-   if(S[3][i]+S[4][i]<1)s+=1000;if(b<c.minB)s+=1000*(c.minB-b)}
-  for(let k=0;k<P;k++){const row=S[k];let n=0;for(let i=0;i<D;i++)if(!row[i])n++;
+   if(w>=4)for(let k=0;k<5;k++)if(!S[k][i]&&!hopeOff[k][i])s+=(k>=2&&(c.gone7[i]||c.lock7[i]))?600:1000;
+   if(S[3][i]+S[4][i]<1)s+=(w>=4?1000:500);if(b<c.minB)s+=1000*(c.minB-b)}
+  for(let k=0;k<P;k++){const row=S[k];let n=0;for(let i=0;i<D;i++)if(!row[i]&&!(k===5&&(c.gone7[i]||c.lock7[i])))n++;
    if(k<5){if(n!==c.offReg[k])s+=1000*Math.abs(n-c.offReg[k])}else{if(n<c.off7min)s+=1000*(c.off7min-n);if(n>c.off7max)s+=1000*(n-c.off7max)}
    for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000}
    const pr=c.carry[k];
@@ -312,14 +352,19 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
    for(let i=0;i<D;i++){run=row[i]?run+1:0;if(run>L2)s+=2000;if(k>=2&&run>L2-1)t+=300}}
   return s+t*SW}
  function makanai(S,allowShort){
-  const cap=Math.ceil(D/5);const rid=[];
+  const rot=new Array(D).fill(-1);let ptr=c.rotNext;
+  for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
+  const nR=rot.filter(x=>x>=0).length;
+  const cap=Math.ceil(D/5)+(nR?2:0);const rid=[];
   for(let k=0;k<5;k++){const ids=[];let r=-1;
    for(let i=0;i<D;i++){if(S[k][i]&&(i===0||!S[k][i-1]))r++;ids.push(S[k][i]?r:-1)}rid.push(ids)}
   const last=[],rc={},cnt=[0,0,0,0,0],short=[0,0,0,0,0],mk=new Array(D).fill(-1);
   for(let k=0;k<5;k++){last.push(c.carry[k].mkAgo==null?-99:-c.carry[k].mkAgo);if(c.carry[k].prevRun>0&&S[k][0])rc[k+":0"]=c.carry[k].runMk}
   let nodes=0;
   function go(i){if(i===D)return true;if(++nodes>200000)return false;
-   const w=[];const solo45=wd[i]===6&&S[3][i]+S[4][i]<2;for(let k=0;k<5;k++)if(S[k][i]&&!(solo45&&k>=3))w.push(k);
+   if(rot[i]>=0&&c.bfMk){const k=rot[i];const kk=k+":"+rid[k][i];mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;
+    if(go(i+1))return true;cnt[k]--;last[k]=ol;rc[kk]--;mk[i]=-1;return false}
+   const w=[];for(let k=0;k<5;k++)if(S[k][i]&&k!==rot[i])w.push(k);
    w.sort((a,b)=>cnt[a]-cnt[b]||last[a]-last[b]);
    for(const k of w){const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;if(cnt[k]>=cap)continue;
     const kk=k+":"+rid[k][i];if((rc[kk]||0)>=2)continue;
@@ -327,12 +372,12 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
     if(go(i+1))return true;
     cnt[k]--;last[k]=ol;rc[kk]--;if(sh)short[k]--;mk[i]=-1}
    return false}
-  return go(0)?{mk,cnt,short}:null}
+  return go(0)?{mk,cnt,short,rot,ptr}:null}
  const R=rng(c.seed);let best=null;
  for(let t=0;t<c.trials;t++){
   const S=[];for(let k=0;k<P;k++){const row=new Array(D).fill(1);const cand=[];for(let i=0;i<D;i++)if(!fixedOn[k][i]&&!hopeOff[k][i]&&!(k<5&&wd[i]>=4))cand.push(i);
     const hs=[];for(let i=0;i<D;i++)if(hopeOff[k][i])hs.push(i);hs.forEach(i=>row[i]=0);
-    let need=(k<5?c.offReg[k]:Math.round((c.off7min+c.off7max)/2))-hs.length;
+    let need=(k<5?c.offReg[k]:Math.round((c.off7min+c.off7max)/2)+c.gone7.filter((g,i)=>g||(c.lock7[i]&&!c.on7[i])).length)-hs.length;
     while(need>0&&cand.length){const j=Math.floor(R()*cand.length);row[cand[j]]=0;cand.splice(j,1);need--}
     S.push(row)}
   SW=0.05;let cur=score(S),T=c.T0||800;const TF=Math.pow(0.5/(c.T0||800),1/c.iters);
@@ -354,19 +399,38 @@ let worker=null,lastResult=null,seedBump=0;
 function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
  const hope=[],force=[];for(let p=0;p<MEMBERS;p++){hope.push(days.map(d=>st.hope[p+":"+key(d)]===1));force.push(days.map(d=>st.hope[p+":"+key(d)]===2))}
  // breakfast: Mon/Tue -> member6 (idx5), Wed-Sun -> member8 (idx7); if absent -> member7 (idx6)
- const fixA7=[],bfIssue=[];
- for(let i=0;i<D;i++){const des=wd[i]<2?5:7;if(hope[des][i]){if(hope[6][i]){bfIssue.push(i);fixA7.push(false)}else fixA7.push(true)}else fixA7.push(false)}
+ const bfIssue=[];
+ const gone7=days.map(gone7At),gone8=days.map(gone8At);
+ for(let i=0;i<D;i++){if(gone7[i]){hope[6][i]=false;force[6][i]=false}if(gone8[i]){hope[7][i]=false;force[7][i]=false}}
+ // breakfast holder per day: "6","7","8","R"(regular rotation)
+ const holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
+ const cw=parseInt(st.coverWd,10);
+ for(let i=0;i<D;i++){const w=wd[i],p7=!gone7[i],p8=!gone8[i];let h=null,m="A";
+  const role7=p7&&!p8; // 7 takes 8's place
+  if(w<2){if(!hope[5][i])h="6"}
+  else{if(p8){if(!hope[7][i]){h="8";m=gone7[i]?st.mode8:"A"}}else if(p7){if(!hope[6][i]){h="7";m=st.mode7}}}
+  let coverOff=null;
+  if((h==="7"||h==="8")&&m==="Ⓐ"&&w===cw){coverOff=h;h=(st.coverBy==="6"&&!hope[5][i])?"6":"R";m="A"}
+  if(!h){ // fallback
+   if(p7&&!hope[6][i]&&!role7){h="7";m="A"}else h="R"}
+  holder.push(h);mode.push(m);Rd.push(h==="R");
+  xB.push(h==="8"&&m==="Ⓐ"?1:0);
+  // member 7
+  const f=(h==="7"&&!role7);fixA7.push(f);
+  const lk=role7;lock7.push(lk);on7.push(lk&&h==="7");
+  sym7.push(h==="7"?m:"B");b7.push(h==="7"?m==="Ⓐ":true);
+ }
  // carry-over
  const pd=prevDays();const mem=[0,1,2,3,4,6];
- const carry=mem.map(p=>{const v=pd.map(d=>st.prev[p+":"+key(d)]||"");const work=x=>x==="B"||x==="Ⓑ"||x==="A";
+ const carry=mem.map(p=>{const v=pd.map(d=>st.prev[p+":"+key(d)]||"");const work=x=>x==="B"||x==="Ⓑ"||x==="A"||x==="Ⓐ";const isMk=x=>x==="Ⓑ"||(p<5&&x==="Ⓐ");
   let prevRun=0;for(let i=v.length-1;i>=0&&work(v[i]);i--)prevRun++;
   let prevOff=0;if(prevRun===0)for(let i=v.length-1;i>=0&&!work(v[i]);i--)prevOff++;
-  let mkAgo=null;for(let i=v.length-1;i>=0;i--)if(v[i]==="Ⓑ"){mkAgo=v.length-i;break}
-  let runMk=0;for(let i=v.length-1;i>=v.length-prevRun;i--)if(v[i]==="Ⓑ")runMk++;
+  let mkAgo=null;for(let i=v.length-1;i>=0;i--)if(isMk(v[i])){mkAgo=v.length-i;break}
+  let runMk=0;for(let i=v.length-1;i>=v.length-prevRun;i--)if(isMk(v[i]))runMk++;
   const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
   const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
- const T=offTargets(carry);
- return {days,cfg:{D,wd,hope,force,fixA7,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+ const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
+ return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
 
 function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
  $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
@@ -381,36 +445,39 @@ $("rerun").addEventListener("click",runSolver);
 
 function assemble(days,cfg,best,bfIssue){const D=days.length;const S=best.S,mk=best.m?best.m.mk:new Array(D).fill(-1);
  const rows=[];
- for(let k=0;k<5;k++)rows.push(days.map((d,i)=>S[k][i]?(mk[i]===k?"Ⓑ":"B"):(cfg.hope[k][i]?"×":"／")));
- const r6=days.map((d,i)=>cfg.hope[5][i]?"×":(cfg.wd[i]<2||cfg.force[5][i]?"A":""));
- const r7=days.map((d,i)=>cfg.hope[6][i]?"×":S[5][i]?(cfg.fixA7[i]?"A":"B"):"／");
- const r8=days.map((d,i)=>cfg.hope[7][i]?"×":(cfg.wd[i]<2&&!cfg.force[7][i]?"／":"A"));
+ const rot=best.m?best.m.rot:new Array(D).fill(-1);
+ for(let k=0;k<5;k++)rows.push(days.map((d,i)=>S[k][i]?(rot[i]===k?(cfg.bfMk?"Ⓐ":"A"):mk[i]===k?"Ⓑ":"B"):(cfg.hope[k][i]?"×":"／")));
+ const r6=days.map((d,i)=>cfg.hope[5][i]?"×":(cfg.holder[i]==="6"||cfg.force[5][i]?"A":""));
+ const r7=days.map((d,i)=>cfg.gone7[i]?"":cfg.hope[6][i]?"×":S[5][i]?cfg.sym7[i]:"／");
+ const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.force[7][i]?"A":"／");
  const all=[rows[0],rows[1],rows[2],rows[3],rows[4],r6,r7,r8];
  return {days,cfg,all,best,bfIssue}}
 
-function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;const out=[];const work=x=>x==="B"||x==="Ⓑ"||x==="A";
+function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;const out=[];const work=x=>x==="B"||x==="Ⓑ"||x==="A"||x==="Ⓐ";
  const add=(ok,txt)=>out.push({ok,txt});
  let v12=[],vfss=[],v45=[],vB=[],vBf=[];
  for(let i=0;i<D;i++){const w=cfg.wd[i];const a=work(all[0][i]),b=work(all[1][i]);
-  if(w<3&&(a+b)!==1)v12.push(i);if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(w===6&&p>=3)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
-  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ")nb++});if(nb<cfg.minB)vB.push(i);
-  let na=0;[5,6,7].forEach(p=>{if(all[p][i]==="A")na++});if(na<1)vBf.push(i)}
+  if(w<3&&(a+b)!==1)v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
+  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ")nb++;if(nb<cfg.minB)vB.push(i);
+  let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i)}
  const ds=arr=>arr.map(i=>md(days[i])).join("・");
  add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(v12.length?"（守れない日："+ds(v12)+"）":""));
- add(!vfss.length,"金土日は1〜5全員出勤（4・5はどうしても無理な時だけ日曜休み可、希望休を除く）"+(vfss.length?"（守れない日："+ds(vfss)+"）":""));
- const sun45=[];for(let i=0;i<D;i++)if(cfg.wd[i]===6)[3,4].forEach(p=>{if(!work(all[p][i])&&!cfg.hope[p][i])sun45.push(nameOf(p)+" "+md(days[i]))});
- if(sun45.length)out.push({ok:null,txt:"4・5の日曜休み（どうしても組めないため）："+sun45.join("、")});
- add(!v45.length,"4か5は毎日どちらか出勤"+(v45.length?"（守れない日："+ds(v45)+"）":""));
+ add(!vfss.length,"金土日は1〜5全員出勤（希望休を除く。7がいない日は3〜5が休む場合あり）"+(vfss.length?"（守れない日："+ds(vfss)+"）":""));
+ const v45we=v45.filter(i=>cfg.wd[i]>=4),v45wd=v45.filter(i=>cfg.wd[i]<4);
+ const we35=[];for(let i=0;i<D;i++)if(cfg.wd[i]>=4&&(cfg.gone7[i]||cfg.lock7[i]))[2,3,4].forEach(p=>{if(!work(all[p][i])&&!cfg.hope[p][i])we35.push(nameOf(p)+" "+md(days[i]))});
+ if(we35.length)out.push({ok:null,txt:"3〜5の金土日休み（7が日勤にいないため）："+we35.join("、")});
+ add(!v45we.length,"4か5は毎日どちらか出勤"+(v45we.length?"（守れない日："+ds(v45we)+"）":""));
+ if(v45wd.length)out.push({ok:null,txt:"4・5が2人とも休みの日（どうしても組めないため、月〜木）："+ds(v45wd)});
  add(!vB.length,"B（日勤）は毎日"+cfg.minB+"人以上"+(vB.length?"（足りない日："+ds(vB)+"）":""));
  add(!vBf.length,"朝食番Aは毎日1人"+(vBf.length?"（いない日："+ds(vBf)+"）":""));
  // runs & offs
  const labels=[0,1,2,3,4,6];const runInfo=[],offInfo=[],single=[];let runNg=[];
  labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0;for(let i=0;i<D;i++){run=work(all[p][i])?run+1:0;mx=Math.max(mx,run)}
   const lim=k<2?cfg.run12:cfg.run35;if(mx>lim)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
-  const offs=all[p].filter(x=>!work(x)).length;const pm=cfg.carry[k].mOff;offInfo.push(nameOf(p)+"="+(pm?offs+"+前"+pm:offs));
+  const offs=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;const pm=cfg.carry[k].mOff;offInfo.push(nameOf(p)+"="+(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i])?(cfg.gone7.every(Boolean)?"在籍なし":"朝食担当"):(pm?offs+"+前"+pm:offs)));
   for(let i=1;i<D-1;i++)if(!work(all[p][i])&&work(all[p][i-1])&&work(all[p][i+1]))single.push(nameOf(p)+" "+md(days[i]))});
  add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日、3〜5・7は"+cfg.run35+"日）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
- const offBad=labels.some((p,k)=>{const o=all[p].filter(x=>!work(x)).length;return k<5?o!==cfg.offReg[k]:(o<cfg.off7min||o>cfg.off7max)});
+ const offBad=labels.some((p,k)=>{const o=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;if(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i]))return false;return k<5?o!==cfg.offReg[k]:(o<cfg.off7min||o>cfg.off7max)});
  add(!offBad,"休みの日数（月度内）："+offInfo.join("、")+(cfg.carry.some(c=>c.mOff)?"　※「前○」は②に入れた、この月度の今回より前の休み":""));
  // hope
  let hopeNg=[];for(let p=0;p<MEMBERS;p++)for(let i=0;i<D;i++)if(cfg.hope[p][i]&&work(all[p][i]))hopeNg.push(nameOf(p)+" "+md(days[i]));
@@ -419,11 +486,13 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  if(fN)add(!fNg.length,"出勤指定（"+fN+"件）はすべて出勤"+(fNg.length?"（守れなかった："+fNg.join("、")+"）":""));
  if(best.m){const c=best.m.cnt.map((n,k)=>nameOf(k)+"="+n).join("、");const sh=best.m.short.reduce((a,b)=>a+b,0);
   add(true,"まかない当番："+c+(sh?"（中1日を"+sh+"回使用）":"（全員中2日以上）")+"・連勤中2回まで");
-  const bad45=[];for(let i=0;i<D;i++){const mk=best.m.mk[i];if(cfg.wd[i]===6&&(mk===3||mk===4)&&!(work(all[3][i])&&work(all[4][i])))bad45.push(md(days[i]))}
-  add(!bad45.length,"日曜に4・5のどちらかが休みの日は、4・5をまかない当番にしない"+(bad45.length?"（守れない日："+bad45.join("・")+"）":""))}
+  const rd=best.m.rot.map((k,i)=>k>=0?nameOf(k)+" "+md(days[i]):null).filter(Boolean);
+  if(rd.length)out.push({ok:null,txt:"正社員の朝食番（Ⓐ）："+rd.join("、")+"　→ 次回は「"+nameOf(best.m.ptr)+"」から（メンバー名・ルール設定で変更）"});
+  const rmiss=cfg.Rd.map((r,i)=>r&&best.m.rot[i]<0?md(days[i]):null).filter(Boolean);
+  if(rmiss.length)out.push({ok:false,txt:"朝食番に入れる正社員がいない日："+rmiss.join("・")});}
  else add(false,"まかない当番を条件どおりに割り振れませんでした（もう一度作成してください）");
  if(single.length)out.push({ok:null,txt:"単発の休み："+single.join("、")});
- if(bfIssue.length)out.push({ok:false,txt:"朝食番の6・8と7が同時に希望休の日があります："+ds(bfIssue)});
+ 
  return out}
 
 let pngBlob=null,xlsxBlob=null;
@@ -433,7 +502,7 @@ function makeXlsx(res){const {days,all}=res;
  const rows=[R(0),R(1),R(2),R(3),R(4),null,R(5),null,R(6),R(7)];
  const s0=md(days[0]),s1=md(days[days.length-1]);
  return buildXlsx({title:days[0].getFullYear()+" キッチン シフト表　"+s0+"〜"+s1,sheetName:(days[0].getMonth()+1)+"月"+days[0].getDate()+"日〜"+(days[days.length-1].getMonth()+1)+"月"+days[days.length-1].getDate()+"日",dates,rows,
-  legend:["A＝朝食番　B＝日勤　Ⓑ＝まかない当番　／＝休み　×＝希望休"]})}
+  legend:["A＝朝食番　B＝日勤　Ⓑ＝まかない当番　Ⓐ＝朝食番＋日勤（1〜5はまかないも）　／＝休み　×＝希望休"]})}
 function showResult(res){$("resultCard").classList.remove("hidden");
  const cv=drawImage(res);pngBlob=null;xlsxBlob=null;
  cv.toBlob(b=>{if(lastResult===res){pngBlob=b;$("resultImg").src=URL.createObjectURL(b)}},"image/png");
@@ -467,10 +536,10 @@ function drawImage(res){const {days,all}=res;const D=days.length;
   text(nm,x0+nameW/2,cy,sz,false);g.fillStyle="#000";
   all[p].forEach((c,i)=>{const xl=x0+nameW+cw*i,cx=xl+cw/2;
    if(c==="B"||c==="A")text(c,cx,cy+2,46,false);
-   else if(c==="Ⓑ"){text("B",cx,cy+2,46,false);g.lineWidth=3;g.beginPath();g.ellipse(cx,cy,30,26,0,0,Math.PI*2);g.stroke()}
+   else if(c==="Ⓑ"||c==="Ⓐ"){text(c==="Ⓑ"?"B":"A",cx,cy+2,46,false);g.lineWidth=3;g.beginPath();g.ellipse(cx,cy,30,26,0,0,Math.PI*2);g.stroke()}
    else if(c==="／")line(xl+6,yt+rh-6,xl+cw-6,yt+6,3);
    else if(c==="×"){line(xl+8,yt+8,xl+cw-8,yt+rh-8,3);line(xl+8,yt+rh-8,xl+cw-8,yt+8,3)}})});
- text("A＝朝食番　B＝日勤　Ⓑ＝まかない当番　／＝休み　×＝希望休",x0,ybot+50,32,false,"left");
+ text("A＝朝食番　B＝日勤　Ⓑ＝まかない当番　Ⓐ＝朝食番＋日勤（1〜5はまかないも）　／＝休み　×＝希望休",x0,ybot+50,32,false,"left");
  return cv}
 
 // ---------- export ----------
@@ -493,10 +562,10 @@ function buildXlsx(o){
  o.rows.forEach(row=>{let x='<row r="'+rn+'" ht="40" customHeight="1">';
   if(!row){x+=cEmpty("A"+rn,3);for(let i=0;i<D;i++)x+=cEmpty(col(i+1)+rn,o.dates[i].mw?4:3);x+=cEmpty(offCol+rn,3)+cEmpty(mkCol+rn,3)}
   else{x+=cStr("A"+rn,row.name,5);
-   row.cells.forEach((v,i)=>{const ref=col(i+1)+rn,mw=o.dates[i].mw;const s=v==="×"?(mw?7:6):v==="Ⓑ"?(mw?10:9):(mw?4:3);x+=v?cStr(ref,v,s):cEmpty(ref,s)});
+   row.cells.forEach((v,i)=>{const ref=col(i+1)+rn,mw=o.dates[i].mw;const s=v==="×"?(mw?7:6):(v==="Ⓑ"||v==="Ⓐ")?(mw?10:9):(mw?4:3);x+=v?cStr(ref,v,s):cEmpty(ref,s)});
    const rg="B"+rn+":"+lastCol+rn;
    x+=row.count?cF(offCol+rn,'COUNTIF('+rg+',"／")+COUNTIF('+rg+',"×")',3):cEmpty(offCol+rn,3);
-   x+=row.mk?cF(mkCol+rn,'COUNTIF('+rg+',"Ⓑ")',3):cEmpty(mkCol+rn,3)}
+   x+=row.mk?cF(mkCol+rn,'COUNTIF('+rg+',"Ⓑ")+COUNTIF('+rg+',"Ⓐ")',3):cEmpty(mkCol+rn,3)}
   rowsXml.push(x+'</row>');rn++});
  rn++;
  (o.legend||[]).forEach(t=>{rowsXml.push('<row r="'+rn+'">'+cStr("A"+rn,t,0)+'</row>');rn++});
