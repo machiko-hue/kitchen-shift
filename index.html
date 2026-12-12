@@ -57,6 +57,8 @@ details summary{cursor:pointer;font-weight:600}
 .bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
 .hidden{display:none!important}
 .getsudo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accS)}
+.bfbox{background:#fdf0dc;border:1px solid #e8c48a}
+.bfbox .hint{color:#7a5a2a}
 .getsudo-name{font-weight:700;color:var(--acc);font-size:16px}
 .modes{display:flex;gap:8px;margin:4px 0 10px}
 .modes button{flex:1;padding:12px 6px;font-size:15px;font-weight:600}
@@ -131,27 +133,27 @@ details summary{cursor:pointer;font-weight:600}
 <div style="margin-top:12px">
 <div class="hint">正社員（1〜5）の休み日数は「1. 期間」の月度ごとの欄で設定します。</div>
 <div class="getsudo" style="margin:4px 0 8px">
+ <div style="font-weight:700">7の在籍（日勤ベース）</div>
+ <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
+ <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
+ <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
+ <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
+</div>
+<div class="getsudo" style="margin:4px 0 8px">
  <div style="font-weight:700">8の在籍（朝食ベース）</div>
  <label class="row"><input type="checkbox" id="no8" style="width:20px;height:20px"> 8はいない（全期間使わない）</label>
  <label class="row">初出勤日 <input type="date" id="first8"> <button class="small" id="clearFirst8">消す</button></label>
  <label class="row">最終勤務日 <input type="date" id="last8"> <button class="small" id="clearLast8">消す</button></label>
 </div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">朝食番の決め方（7・8がいない時）</div>
+<div class="getsudo bfbox" style="margin:4px 0 8px">
+ <div style="font-weight:700">🍳 朝食番の決め方（7・8がいない時）</div>
  <label class="row">7がいない日の8 <select id="mode8" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
  <label class="row">8がいない日の7 <select id="mode7" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
  <label class="row">朝食＋日勤の人が朝食を休む曜日 <select id="coverWd" style="font-size:15px;padding:6px"><option value="-1">なし</option><option value="2">水</option><option value="3">木</option><option value="4">金</option><option value="5">土</option><option value="6">日</option></select></label>
  <label class="row">その曜日の朝食番 <select id="coverBy" style="font-size:15px;padding:6px"><option value="R">正社員（1〜5を順番に）</option><option value="6">6</option></select></label>
  <label class="row">正社員の朝食番、次は <select id="rotNext" style="font-size:15px;padding:6px"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select> から</label>
  <label class="row"><input type="checkbox" id="bfMk" style="width:20px;height:20px"> 正社員の朝食番は日勤に加えて、その日のまかないも担当する（Ⓐ）</label>
- <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。朝食＋日勤の人は「朝食を休む曜日」はお休みになり、代わりの人が朝食番をします。</div>
-</div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">7の在籍</div>
- <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
- <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
- <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
- <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
+ <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。その曜日は代わりの人が朝食番をします。正社員が代わる日は、朝食＋日勤の7・8は日勤（B）に入ります（6が代わる日はお休み）。</div>
 </div>
 <label class="row">7の休み <input type="number" id="off7min" min="4" max="14"> 〜 <input type="number" id="off7max" min="4" max="14"> 日（全期間いる場合）</label>
 <label class="row">1・2の連勤上限 <input type="number" id="run12" min="3" max="7"> 日</label>
@@ -403,7 +405,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
  const gone7=days.map(gone7At),gone8=days.map(gone8At);
  for(let i=0;i<D;i++){if(gone7[i]){hope[6][i]=false;force[6][i]=false}if(gone8[i]){hope[7][i]=false;force[7][i]=false}}
  // breakfast holder per day: "6","7","8","R"(regular rotation)
- const holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
+ const b8d=[],holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
  const cw=parseInt(st.coverWd,10);
  for(let i=0;i<D;i++){const w=wd[i],p7=!gone7[i],p8=!gone8[i];let h=null,m="A";
   const role7=p7&&!p8; // 7 takes 8's place
@@ -411,13 +413,15 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   else{if(p8){if(!hope[7][i]){h="8";m=gone7[i]?st.mode8:"A"}}else if(p7){if(!hope[6][i]){h="7";m=st.mode7}}}
   let coverOff=null;
   if((h==="7"||h==="8")&&m==="Ⓐ"&&w===cw){coverOff=h;h=(st.coverBy==="6"&&!hope[5][i])?"6":"R";m="A"}
+  const b8=coverOff==="8"&&h==="R"; // 8 works day shift while a regular does breakfast
   if(!h){ // fallback
    if(p7&&!hope[6][i]&&!role7){h="7";m="A"}else h="R"}
   holder.push(h);mode.push(m);Rd.push(h==="R");
-  xB.push(h==="8"&&m==="Ⓐ"?1:0);
+  xB.push((h==="8"&&m==="Ⓐ")||b8?1:0);b8d.push(b8);
   // member 7
   const f=(h==="7"&&!role7);fixA7.push(f);
-  const lk=role7;lock7.push(lk);on7.push(lk&&h==="7");
+  const c7=coverOff==="7"&&h==="R"; // 7 works day shift while a regular does breakfast
+  const lk=role7;lock7.push(lk);on7.push(lk&&(h==="7"||c7));
   sym7.push(h==="7"?m:"B");b7.push(h==="7"?m==="Ⓐ":true);
  }
  // carry-over
@@ -430,7 +434,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
   const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
  const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
- return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+ return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
 
 function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
  $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
@@ -449,7 +453,7 @@ function assemble(days,cfg,best,bfIssue){const D=days.length;const S=best.S,mk=b
  for(let k=0;k<5;k++)rows.push(days.map((d,i)=>S[k][i]?(rot[i]===k?(cfg.bfMk?"Ⓐ":"A"):mk[i]===k?"Ⓑ":"B"):(cfg.hope[k][i]?"×":"／")));
  const r6=days.map((d,i)=>cfg.hope[5][i]?"×":(cfg.holder[i]==="6"||cfg.force[5][i]?"A":""));
  const r7=days.map((d,i)=>cfg.gone7[i]?"":cfg.hope[6][i]?"×":S[5][i]?cfg.sym7[i]:"／");
- const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.force[7][i]?"A":"／");
+ const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.b8d[i]?"B":cfg.force[7][i]?"A":"／");
  const all=[rows[0],rows[1],rows[2],rows[3],rows[4],r6,r7,r8];
  return {days,cfg,all,best,bfIssue}}
 
@@ -458,7 +462,7 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  let v12=[],vfss=[],v45=[],vB=[],vBf=[];
  for(let i=0;i<D;i++){const w=cfg.wd[i];const a=work(all[0][i]),b=work(all[1][i]);
   if(w<3&&(a+b)!==1)v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
-  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ")nb++;if(nb<cfg.minB)vB.push(i);
+  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ"||all[7][i]==="B")nb++;if(nb<cfg.minB)vB.push(i);
   let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i)}
  const ds=arr=>arr.map(i=>md(days[i])).join("・");
  add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(v12.length?"（守れない日："+ds(v12)+"）":""));
