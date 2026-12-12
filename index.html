@@ -487,11 +487,15 @@ function read(P,corners,ncol,forest,rowsWanted){const nrow=10;const Wp=warp(P.G,
     let lab=f[0]<0.02||(f[12]<0.01&&f[14]<0.6)?"":forest?predictForest(forest,f):"?";
     res[r].push(lab)}}
   // 丸の判定：広い範囲で円を探したスコア（f[19]）を使う。まかない当番（丸）は1日1人
-  for(let j=0;j<ncol;j++){let best=-1,bs=0;
+  const colBest=[];let hit=0;
+  for(let j=0;j<ncol;j++){let best=-1,bs=0,cand=-1,cs=0;
     for(let r=0;r<5;r++){if(!res[r]||!["B","Ⓑ","A","Ⓐ"].includes(res[r][j]))continue;const isA=res[r][j]==="A"||res[r][j]==="Ⓐ";res[r][j]=isA?"A":"B";
-      const sc=feats[r][j][19];if(sc>=0.6&&sc>bs){bs=sc;best=r}}
-    if(best>=0)res[best][j]=res[best][j]==="A"?"Ⓐ":"Ⓑ";
+      const sc=feats[r][j][19];if(sc>cs){cs=sc;cand=r}if(sc>=0.6&&sc>bs){bs=sc;best=r}}
+    if(best>=0){res[best][j]=res[best][j]==="A"?"Ⓐ":"Ⓑ";hit++}colBest.push(best<0?[cand,cs]:null);
+
     if(res[8]&&["B","Ⓑ","Ⓐ"].includes(res[8][j]))res[8][j]=feats[8][j][19]>=0.65?"Ⓐ":"B"}
+  // 丸を書く表（半分以上の日に丸がある）なら、丸が見つからない日はいちばん丸らしいマスを丸にする
+  if(rowsWanted===undefined||rowsWanted.includes(0)){if(hit>=ncol*0.5)colBest.forEach((c,j)=>{if(c&&c[0]>=0&&c[1]>=0.5){const r=c[0];res[r][j]=res[r][j]==="A"?"Ⓐ":"Ⓑ"}})}
   return {res,feats,X,Y,warped:Wp,clean:g}}
 
 // ---- 表の自動検出：線の交点を格子としてつなぎ、16日〜最終日×10行の四隅を求める ----
