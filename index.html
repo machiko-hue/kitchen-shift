@@ -57,6 +57,9 @@ details summary{cursor:pointer;font-weight:600}
 .bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
 .hidden{display:none!important}
 .getsudo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accS)}
+.busybox{background:#fde8e8;border:1px solid #e9a3a3;margin-top:10px}
+.busyrow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+table.grid th.busy{background:#f6c9c9}
 .bfbox{background:#fdf0dc;border:1px solid #e8c48a}
 .bfbox .hint{color:#7a5a2a}
 .getsudo-name{font-weight:700;color:var(--acc);font-size:16px}
@@ -86,6 +89,16 @@ details summary{cursor:pointer;font-weight:600}
 <label class="row">開始日 <input type="date" id="startDate"></label>
 <label class="row">終了日 <input type="date" id="endDate"></label>
 <div class="hint" id="periodInfo"></div>
+<div class="getsudo busybox">
+ <div style="font-weight:700">🎌 繁忙期（任意）</div>
+ <div class="hint" style="margin:2px 0 6px">年末年始・春休み・お盆などの期間を入れると、その間はできるだけ出勤にして、休みは単発だけにします。減った分の休みは期間外に回します。</div>
+ <label class="row">開始 <input type="date" id="busyS"></label>
+ <label class="row">終了 <input type="date" id="busyE"> <button class="small" id="busyAdd">追加</button></label>
+ <div id="busyList"></div>
+ <label class="row" style="margin-top:6px">繁忙期の1・2の連勤上限 <input type="number" id="busyRun12" min="3" max="12"> 日</label>
+ <label class="row">繁忙期の3〜5・7の連勤上限 <input type="number" id="busyRun35" min="3" max="14"> 日</label>
+ <label class="row" style="margin-top:6px"><input type="checkbox" id="busy12" style="width:20px;height:20px"> 繁忙期の月〜水は、1と2が2人とも出勤してもよい</label>
+</div>
 <div class="getsudo">
  <div><span id="getsudoLabel" class="getsudo-name"></span></div>
  <label class="row">正社員（1〜5）の休み <input type="number" id="offMonth" min="1" max="20"> 日</label>
@@ -188,7 +201,7 @@ details summary{cursor:pointer;font-weight:600}
 const MEMBERS=8;
 const WD="月火水木金土日";
 const PREV_CYCLE=["","B","Ⓑ","A","／"];
-const DEF={start:null,end:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
+const DEF={start:null,end:null,busy:[],busy12:false,busyRun12:null,busyRun35:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
 let st;
 function load(){try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem("kitchenShift")||"{}"))}catch(e){st=Object.assign({},DEF)}
  if(!Array.isArray(st.names)||st.names.length!==MEMBERS)st.names=Array(MEMBERS).fill("");}
@@ -258,7 +271,8 @@ function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!
 function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
 ["off7min","off7max","run12","run35","minB"].forEach(k=>{const el=$(k);el.value=st[k];el.addEventListener("change",()=>{const v=parseInt(el.value,10);if(!isNaN(v)){st[k]=v;save();renderPeriod()}})});
 
-function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
+function isBusy(d){const k=key(d);return (st.busy||[]).some(r=>k>=r.s&&k<=r.e)}
+function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=isBusy(d)?"busy":w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
 
 // ---------- UI: hope grid ----------
 function renderHope(){const days=periodDays();const t=$("hopeGrid");let h=headRow(days);
@@ -284,7 +298,15 @@ $("prevGrid").addEventListener("click",e=>{const td=e.target.closest("td.cell");
 $("clearPrev").addEventListener("click",()=>{const days=prevDays().map(key);Object.keys(st.prev).forEach(k=>{if(days.includes(k.split(":")[1]))delete st.prev[k]});save();renderPrev();$("photoStatus").textContent=""});
 
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderAll(){renderPeriod();renderHope();renderPrev()}
+function renderBusy(){const box=$("busyList");if(!box)return;const L=st.busy||[];
+ box.innerHTML=L.length?L.map((r,i)=>"<div class='busyrow'>・"+md(parse(r.s))+"〜"+md(parse(r.e))+" <button class='small' data-i='"+i+"'>削除</button></div>").join(""):"<div class='hint'>登録なし</div>"}
+$("busyAdd").addEventListener("click",()=>{const s=$("busyS").value,e=$("busyE").value||$("busyS").value;if(!s)return;const a=s<=e?{s,e}:{s:e,e:s};
+ if(!st.busy)st.busy=[];st.busy.push(a);st.busy.sort((x,y)=>x.s<y.s?-1:1);save();$("busyS").value="";$("busyE").value="";renderBusy();renderHope()});
+$("busyList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;st.busy.splice(+b.dataset.i,1);save();renderBusy();renderHope()});
+$("busyRun12").value=st.busyRun12||st.run12;$("busyRun12").addEventListener("change",()=>{const v=parseInt($("busyRun12").value,10);st.busyRun12=isNaN(v)?null:v;save()});
+$("busyRun35").value=st.busyRun35||st.run35;$("busyRun35").addEventListener("change",()=>{const v=parseInt($("busyRun35").value,10);st.busyRun35=isNaN(v)?null:v;save()});
+$("busy12").checked=!!st.busy12;$("busy12").addEventListener("change",()=>{st.busy12=$("busy12").checked;save()});
+function renderAll(){renderBusy();renderPeriod();renderHope();renderPrev()}
 renderNames();renderAll();
 
 // ---------- photo reading (Claude) ----------
@@ -340,18 +362,20 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
  function score(S){let s=0,t=0;
   for(let i=0;i<D;i++){let regs=0;for(let k=0;k<5;k++)regs+=S[k][i];const b=regs+(S[5][i]&&c.b7[i]?1:0)+c.xB[i];const w=wd[i];
    const one2=S[0][i]+S[1][i];
-   if(w<3){if(one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
+   if(w<3){if(c.busy12&&c.busy[i]?one2<1:one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
    if(w>=4)for(let k=0;k<5;k++)if(!S[k][i]&&!hopeOff[k][i])s+=(k>=2&&(c.gone7[i]||c.lock7[i]))?600:1000;
    if(S[3][i]+S[4][i]<1)s+=(w>=4?1000:500);if(b<c.minB)s+=1000*(c.minB-b)}
   for(let k=0;k<P;k++){const row=S[k];let n=0;for(let i=0;i<D;i++)if(!row[i]&&!(k===5&&(c.gone7[i]||c.lock7[i])))n++;
    if(k<5){if(n!==c.offReg[k])s+=1000*Math.abs(n-c.offReg[k])}else{if(n<c.off7min)s+=1000*(c.off7min-n);if(n>c.off7max)s+=1000*(n-c.off7max)}
-   for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000}
+   for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000;if(c.busy[i]&&!row[i]&&!hopeOff[k][i])t+=200}
    const pr=c.carry[k];
    let i=0;while(i<D){if(!row[i]){let j=i;while(j<D&&!row[j])j++;let L=j-i;const leftWork=i===0?pr.prevRun>0:true;if(i===0)L+=pr.prevOff;
-     if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2);i=j}else i++}
-   if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1)t+=300}}
+     let bz=false;for(let q=i;q<j;q++)if(c.busy[q]&&!hopeOff[k][q])bz=true;
+     if(bz){if(L>=2)t+=400*(L-1)}else{if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2)}i=j}else i++}
+   if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1&&!c.busy.slice(a-9,a+1).some(Boolean))t+=300}}
    let run=row[0]?pr.prevRun:0;const L2=lim(k);
-   for(let i=0;i<D;i++){run=row[i]?run+1:0;if(run>L2)s+=2000;if(k>=2&&run>L2-1)t+=300}}
+   {let i=0;const pre=row[0]?pr.prevRun:0;while(i<D){if(row[i]){let j=i,bz=false;while(j<D&&row[j]){if(c.busy[j])bz=true;j++}const len=j-i+(i===0?pre:0);
+     const lm=bz?(k<2?c.busyRun12:c.busyRun35):L2;if(len>lm)s+=2000*(len-lm);else if(k>=2&&!bz&&len>lm-1)t+=300*(len-lm+1);i=j}else i++}}}
   return s+t*SW}
  function makanai(S,allowShort){
   const rot=new Array(D).fill(-1);let ptr=c.rotNext;
@@ -434,7 +458,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
   const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
  const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
- return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+ return {days,cfg:{D,wd,busy:days.map(isBusy),busy12:!!st.busy12,busyRun12:st.busyRun12||st.run12,busyRun35:st.busyRun35||st.run35,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
 
 function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
  $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
@@ -461,11 +485,11 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  const add=(ok,txt)=>out.push({ok,txt});
  let v12=[],vfss=[],v45=[],vB=[],vBf=[];
  for(let i=0;i<D;i++){const w=cfg.wd[i];const a=work(all[0][i]),b=work(all[1][i]);
-  if(w<3&&(a+b)!==1)v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
+  if(w<3&&(cfg.busy12&&cfg.busy[i]?(a+b)<1:(a+b)!==1))v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
   let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ"||all[7][i]==="B")nb++;if(nb<cfg.minB)vB.push(i);
   let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i)}
  const ds=arr=>arr.map(i=>md(days[i])).join("・");
- add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(v12.length?"（守れない日："+ds(v12)+"）":""));
+ add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(cfg.busy12&&cfg.busy.some(Boolean)?"（繁忙期は2人とも可）":"")+(v12.length?"（守れない日："+ds(v12)+"）":""));
  add(!vfss.length,"金土日は1〜5全員出勤（希望休を除く。7がいない日は3〜5が休む場合あり）"+(vfss.length?"（守れない日："+ds(vfss)+"）":""));
  const v45we=v45.filter(i=>cfg.wd[i]>=4),v45wd=v45.filter(i=>cfg.wd[i]<4);
  const we35=[];for(let i=0;i<D;i++)if(cfg.wd[i]>=4&&(cfg.gone7[i]||cfg.lock7[i]))[2,3,4].forEach(p=>{if(!work(all[p][i])&&!cfg.hope[p][i])we35.push(nameOf(p)+" "+md(days[i]))});
@@ -476,11 +500,12 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  add(!vBf.length,"朝食番Aは毎日1人"+(vBf.length?"（いない日："+ds(vBf)+"）":""));
  // runs & offs
  const labels=[0,1,2,3,4,6];const runInfo=[],offInfo=[],single=[];let runNg=[];
- labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0;for(let i=0;i<D;i++){run=work(all[p][i])?run+1:0;mx=Math.max(mx,run)}
-  const lim=k<2?cfg.run12:cfg.run35;if(mx>lim)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
+ labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0,bad=false,bz=false;const lim=k<2?cfg.run12:cfg.run35;
+  for(let i=0;i<D;i++){if(work(all[p][i])){run++;if(cfg.busy[i])bz=true}else{run=0;bz=false}mx=Math.max(mx,run);if(run>(bz?(k<2?cfg.busyRun12:cfg.busyRun35):lim))bad=true}
+  if(bad)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
   const offs=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;const pm=cfg.carry[k].mOff;offInfo.push(nameOf(p)+"="+(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i])?(cfg.gone7.every(Boolean)?"在籍なし":"朝食担当"):(pm?offs+"+前"+pm:offs)));
   for(let i=1;i<D-1;i++)if(!work(all[p][i])&&work(all[p][i-1])&&work(all[p][i+1]))single.push(nameOf(p)+" "+md(days[i]))});
- add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日、3〜5・7は"+cfg.run35+"日）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
+ add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日"+(cfg.busy.some(Boolean)&&cfg.busyRun12!==cfg.run12?"・繁忙期"+cfg.busyRun12+"日":"")+"、3〜5・7は"+cfg.run35+"日"+(cfg.busy.some(Boolean)&&cfg.busyRun35!==cfg.run35?"・繁忙期"+cfg.busyRun35+"日":"")+"）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
  const offBad=labels.some((p,k)=>{const o=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;if(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i]))return false;return k<5?o!==cfg.offReg[k]:(o<cfg.off7min||o>cfg.off7max)});
  add(!offBad,"休みの日数（月度内）："+offInfo.join("、")+(cfg.carry.some(c=>c.mOff)?"　※「前○」は②に入れた、この月度の今回より前の休み":""));
  // hope
@@ -495,6 +520,8 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
   const rmiss=cfg.Rd.map((r,i)=>r&&best.m.rot[i]<0?md(days[i]):null).filter(Boolean);
   if(rmiss.length)out.push({ok:false,txt:"朝食番に入れる正社員がいない日："+rmiss.join("・")});}
  else add(false,"まかない当番を条件どおりに割り振れませんでした（もう一度作成してください）");
+ if(cfg.busy.some(Boolean)){const bi=[];labels.forEach((p,k)=>{let n=0,multi=0;for(let i=0;i<D;i++){if(cfg.busy[i]&&!work(all[p][i])&&all[p][i]!==""&&!cfg.hope[p][i]){n++;if((i>0&&cfg.busy[i-1]&&!work(all[p][i-1])&&all[p][i-1]!=="")) multi++}}if(n)bi.push(nameOf(p)+"="+n+(multi?"（連休"+multi+"）":""))});
+  const bd=days.filter((d,i)=>cfg.busy[i]).length;out.push({ok:null,txt:"繁忙期（"+bd+"日）の休み："+(bi.length?bi.join("、"):"なし")+"　※希望休を除く"})}
  if(single.length)out.push({ok:null,txt:"単発の休み："+single.join("、")});
  
  return out}
