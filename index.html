@@ -119,12 +119,12 @@ table.grid th.busy{background:#f6c9c9}
  <div style="font-weight:700">📷 写真から読み取る</div>
  <label class="row">この写真は <select id="ocrGs" style="font-size:15px;padding:6px"></select> の表（<span id="ocrNcol"></span>日分）</label>
  <canvas id="ocrCanvas" style="width:100%;height:auto;touch-action:none;border:1px solid var(--line);border-radius:6px;background:#eee"></canvas>
- <div class="hint">オレンジの丸4つを、ドラッグして表の角に合わせてください。
+ <div class="hint">写真を選ぶと、表の位置を自動で合わせます。ずれているときは、オレンジの丸4つをドラッグして表の角に合わせてください。
  <br>・左上：1行目（いちばん上の人）の、16日のマスの左上の角
  <br>・右上：1行目の、最後の日（15日）のマスの右上の角
  <br>・右下・左下：8の行（いちばん下の人）の、15日・16日のマスの下の角
  <br>だいたい合わせたら「🔍 丸の周りを拡大」を押すと、細かく合わせやすくなります。赤い線がマス目にそろえば準備OKです。丸は近くの線の交点にくっつきます。</div>
- <div class="btns"><button class="small" id="ocrZoom">🔍 丸の周りを拡大</button><button class="small" id="ocrAll">全体を表示</button></div>
+ <div class="btns"><button class="small" id="ocrZoom">🔍 丸の周りを拡大</button><button class="small" id="ocrAll">全体を表示</button><button class="small" id="ocrAuto">🔄 自動で合わせ直す</button></div>
 <div class="btns"><button class="small" id="ocrRun" style="background:var(--acc);color:#fff;border-color:var(--acc)">読み取る</button><button class="small" id="ocrCancel">閉じる</button></div>
  <div class="status" id="ocrMsg"></div>
 </div>
@@ -477,7 +477,62 @@ function read(P,corners,ncol,forest,rowsWanted){const nrow=10;const Wp=warp(P.G,
     if(lab==="Ⓑ"&&f[8]<0.12)lab="Ⓐ";
     res[r].push(lab)}}
   return {res,feats,X,Y,warped:Wp,clean:g}}
-return {prepare,snap,read,features,CS};
+
+// ---- 表の自動検出：線の交点を格子としてつなぎ、16日〜最終日×10行の四隅を求める ----
+function blobs(m,w,h){const seen=new Uint8Array(w*h),pts=[];const st=[];
+  for(let i=0;i<w*h;i++){if(!m[i]||seen[i])continue;let sx=0,sy=0,n=0;st.push(i);seen[i]=1;
+    while(st.length){const k=st.pop();const x=k%w,y=(k/w)|0;sx+=x;sy+=y;n++;
+      for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||seen[q]||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;seen[q]=1;st.push(q)}}
+    if(n>=2)pts.push([sx/n,sy/n])}
+  return pts}
+function median(a){const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0}
+function fitHom(src,dst){ // least squares DLT (h33=1)
+  const A=[],b=[];for(let i=0;i<src.length;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  const N=[...Array(8)].map(()=>new Array(8).fill(0)),r=new Array(8).fill(0);
+  for(let k=0;k<A.length;k++)for(let i=0;i<8;i++){r[i]+=A[k][i]*b[k];for(let j=0;j<8;j++)N[i][j]+=A[k][i]*A[k][j]}
+  const h=solve(N,r);h.push(1);return (x,y)=>{const z=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]}}
+function autoDetect(P,ncol){const {w,h}=P.G;const pts=blobs(P.inter,w,h);if(pts.length<60)return null;
+  // 格子の間隔を推定
+  const grid=new Map();const cs=Math.max(8,Math.round(w/120));const kk=(x,y)=>((x/cs)|0)+","+((y/cs)|0);
+  pts.forEach((p,i)=>{const k=kk(p[0],p[1]);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)});
+  function near(x,y,r){let best=-1,bd=r*r;const x0=((x-r)/cs)|0,x1=((x+r)/cs)|0,y0=((y-r)/cs)|0,y1=((y+r)/cs)|0;
+    for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const L=grid.get(gx+","+gy);if(!L)continue;for(const i of L){const d=(pts[i][0]-x)**2+(pts[i][1]-y)**2;if(d<bd){bd=d;best=i}}}return best}
+  const dxs=[],dys=[];pts.forEach((p,i)=>{let bx=1e9,by=1e9;pts.forEach((q,j)=>{if(i===j)return;const dx=q[0]-p[0],dy=q[1]-p[1];
+    if(dx>3&&Math.abs(dy)<dx*0.3&&dx<bx)bx=dx;if(dy>3&&Math.abs(dx)<dy*0.3&&dy<by)by=dy});if(bx<1e9)dxs.push(bx);if(by<1e9)dys.push(by)});
+  const sx=median(dxs),sy=median(dys);if(!sx||!sy)return null;
+  // 格子をつなぐ（BFS）
+  let bestMap=null;const used=new Uint8Array(pts.length);
+  for(let seed=0;seed<pts.length;seed++){if(used[seed])continue;const idx=new Map(),pos=new Map();const q=[[seed,0,0]];idx.set(seed,[0,0]);pos.set("0,0",seed);used[seed]=1;
+    while(q.length){const [k,i,j]=q.shift();const p=pts[k];
+      const L=pos.get(i+","+(j-1)),Rr=pos.get(i+","+(j+1)),U=pos.get((i-1)+","+j),D=pos.get((i+1)+","+j);
+      const vx=Rr!==undefined?[pts[Rr][0]-p[0],pts[Rr][1]-p[1]]:L!==undefined?[p[0]-pts[L][0],p[1]-pts[L][1]]:[sx,0];
+      const vy=D!==undefined?[pts[D][0]-p[0],pts[D][1]-p[1]]:U!==undefined?[p[0]-pts[U][0],p[1]-pts[U][1]]:[0,sy];
+      for(const [di,dj,v,s] of [[0,1,vx,1],[0,-1,vx,-1],[1,0,vy,1],[-1,0,vy,-1]]){const ni=i+di,nj=j+dj;if(pos.has(ni+","+nj))continue;
+        const len=Math.hypot(v[0],v[1]);const c=near(p[0]+s*v[0],p[1]+s*v[1],Math.max(3,len*0.28));if(c<0||used[c])continue;
+        used[c]=1;idx.set(c,[ni,nj]);pos.set(ni+","+nj,c);q.push([c,ni,nj])}}
+    if(!bestMap||idx.size>bestMap.idx.size)bestMap={idx,pos}}
+  if(!bestMap||bestMap.idx.size<40)return null;
+  // 日付の列：各行で連続して並ぶ列が最も多い範囲
+  const ijs=[...bestMap.idx.values()];const imin=Math.min(...ijs.map(a=>a[0]));
+  const colCount=new Map();ijs.forEach(([i,j])=>colCount.set(j,(colCount.get(j)||0)+1));
+  const js=[...colCount.keys()].sort((a,b)=>a-b);const maxc=Math.max(...colCount.values());const goodJ=js.filter(j=>colCount.get(j)>=maxc*0.5);
+  const j0=Math.min(...goodJ);
+  // 上の行：日付の行の上の線＝格子のいちばん上。1行目のマスはその2行下
+  const rowCount=new Map();ijs.forEach(([i,j])=>{if(j>=j0)rowCount.set(i,(rowCount.get(i)||0)+1)});
+  const is=[...rowCount.keys()].sort((a,b)=>a-b);const maxr=Math.max(...rowCount.values());const top=is.find(i=>rowCount.get(i)>=maxr*0.5);
+  const i1=top+2;
+  const src=[],dst=[];bestMap.idx.forEach(([i,j],k)=>{if(j>=j0&&j<=j0+ncol+1&&i>=top&&i<=i1+12){src.push([j,i]);dst.push(pts[k])}});
+  if(src.length<20)return null;
+  // 外れ値を除いて当てはめ直す（行や列を1つ取り違えた点を除く）
+  let S2=src,D2=dst,T=fitHom(S2,D2);
+  for(let it=0;it<4;it++){const res=S2.map((q,k)=>{const p=T(q[0],q[1]);return Math.hypot(p[0]-D2[k][0],p[1]-D2[k][1])});
+    const lim=Math.max(sy*0.3,median(res)*2.5);const keep=res.map(r=>r<lim);if(keep.every(Boolean))break;
+    S2=S2.filter((_,k)=>keep[k]);D2=D2.filter((_,k)=>keep[k]);if(S2.length<20)break;T=fitHom(S2,D2)}
+  autoDetect.dbg={pts,idx:[...bestMap.idx.entries()],j0,top};
+  const at=(j,i)=>{const k=bestMap.pos.get(i+","+j);return k!==undefined?pts[k]:T(j,i)};
+  return [at(j0,i1),at(j0+ncol,i1),at(j0+ncol,i1+10),at(j0,i1+10)]}
+
+return {prepare,snap,read,features,autoDetect,CS};
 })();
 
 // ---------- 写真読み取り（ページ内） ----------
@@ -488,13 +543,18 @@ const cv=$("ocrCanvas"),ctx=cv.getContext("2d");
 function gsList(){const days=prevDays();const ld=days[days.length-1];let y=ld.getFullYear(),m=ld.getMonth()+1;if(ld.getDate()>15){m++;if(m>12){m=1;y++}}
  const out=[];for(let k=-1;k<=1;k++){let mm=m+k,yy=y;if(mm<1){mm+=12;yy--}if(mm>12){mm-=12;yy++}out.push({y:yy,m:mm})}return {list:out,def:1}}
 function fillGs(){const {list,def}=gsList();const s=$("ocrGs");s.innerHTML=list.map((g,i)=>"<option value='"+g.y+"-"+g.m+"'"+(i===def?" selected":"")+">"+g.y+"年"+g.m+"月度（"+(g.m===1?12:g.m-1)+"/16〜"+g.m+"/15）</option>").join("");setGs()}
+let moved=false;
+function autoFit(){const c=SHIFT_OCR.autoDetect(P,ncol);moved=false;
+ if(c){H=c.map(p=>[Math.min(P.G.w-1,Math.max(0,p[0])),Math.min(P.G.h-1,Math.max(0,p[1]))]);lastRead=null;zoomTable();
+  $("ocrMsg").innerHTML="<span class='ok'>表の位置を自動で合わせました。</span>赤い枠が「1行目〜8の行」「16日〜15日」に合っているか確かめて、ずれていれば丸をドラッグして直してから「読み取る」を押してください。"}
+ else{$("ocrMsg").innerHTML="<span class='ng'>表の位置を自動で見つけられませんでした。</span>4つの丸を表の角に合わせてください（下の説明を見てください）。";draw()}}
 function setGs(){const [y,m]=$("ocrGs").value.split("-").map(Number);gsY=y;gsM=m;const s=new Date(y,m-2,16),e=new Date(y,m-1,15);ncol=Math.round((e-s)/86400000)+1;$("ocrNcol").textContent=ncol;draw()}
 $("ocrFile").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
  $("ocrPanel").classList.remove("hidden");$("ocrMsg").textContent="写真を準備しています…";lastRead=null;
  try{img=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(err){img=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=URL.createObjectURL(f)})}
  await new Promise(r=>setTimeout(r,30));P=SHIFT_OCR.prepare(img);const w=P.G.w,h=P.G.h;
  H=[[w*0.08,h*0.3],[w*0.92,h*0.3],[w*0.92,h*0.55],[w*0.08,h*0.55]];
- V={x:0,y:0,w,h};setView();fillGs();$("ocrMsg").textContent="4つの丸を表の角に合わせてください（下の説明を見てください）。";draw();
+ V={x:0,y:0,w,h};setView();fillGs();autoFit();
  $("ocrPanel").scrollIntoView({behavior:"smooth",block:"start"})});
 function setView(){const sc=Math.min(1,1400/V.w);cv.width=Math.round(V.w*sc);cv.height=Math.round(V.h*sc)}
 function zoomTable(){const xs=H.map(p=>p[0]),ys=H.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -523,12 +583,13 @@ function pos(e){const b=cv.getBoundingClientRect();const t=e.touches?e.touches[0
 let off=[0,0];
 function down(e){if(!img)return;const p=pos(e);const R=Math.max(14,cv.width/55)*2.2/K();let bi=-1,bd=1e18;H.forEach((h,i)=>{const d=(h[0]-p[0])**2+(h[1]-p[1])**2;if(d<bd){bd=d;bi=i}});
  if(bd<R*R){drag=bi;off=[H[bi][0]-p[0],H[bi][1]-p[1]];e.preventDefault();draw()}}
-function move(e){if(drag<0)return;const p=pos(e);H[drag]=[Math.min(P.G.w-1,Math.max(0,p[0]+off[0])),Math.min(P.G.h-1,Math.max(0,p[1]+off[1]))];lastRead=null;e.preventDefault();draw()}
+function move(e){if(drag<0)return;moved=true;const p=pos(e);H[drag]=[Math.min(P.G.w-1,Math.max(0,p[0]+off[0])),Math.min(P.G.h-1,Math.max(0,p[1]+off[1]))];lastRead=null;e.preventDefault();draw()}
 function up(){if(drag<0)return;H[drag]=SHIFT_OCR.snap(P,H[drag],Math.round(Math.max(6,10/K())));drag=-1;draw()}
 cv.addEventListener("mousedown",down);window.addEventListener("mousemove",move);window.addEventListener("mouseup",up);
 cv.addEventListener("touchstart",down,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",up);
 $("ocrZoom").addEventListener("click",()=>{if(P)zoomTable()});$("ocrAll").addEventListener("click",()=>{if(P){V={x:0,y:0,w:P.G.w,h:P.G.h};setView();draw()}});
-$("ocrGs").addEventListener("change",()=>{lastRead=null;setGs()});
+$("ocrGs").addEventListener("change",()=>{lastRead=null;setGs();if(P&&!moved)autoFit()});
+$("ocrAuto").addEventListener("click",()=>{if(P){V={x:0,y:0,w:P.G.w,h:P.G.h};setView();autoFit()}});
 $("ocrCancel").addEventListener("click",()=>{$("ocrPanel").classList.add("hidden");img=null;P=null});
 $("ocrRun").addEventListener("click",async()=>{if(!P)return;$("ocrMsg").textContent="読み取っています…";await new Promise(r=>setTimeout(r,30));
  try{const out=SHIFT_OCR.read(P,H,ncol,FOREST,[0,1,2,3,4,8]);const res=out.res;
