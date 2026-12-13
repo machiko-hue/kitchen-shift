@@ -56,6 +56,22 @@ details summary{cursor:pointer;font-weight:600}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
 .bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
 .hidden{display:none!important}
+.calbox{margin-top:8px;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px}
+.calbox summary{font-weight:700;cursor:pointer;padding:4px 0}
+.calbar{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0}
+.gsname{font-size:18px;font-weight:700;color:var(--acc);min-width:170px;text-align:center}
+.calmsg{font-size:13px;font-weight:600;color:var(--acc);text-align:center;margin:4px 0}
+.calm{margin:8px 0}
+.calm h4{margin:4px 0;font-size:16px;text-align:center}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0}
+.calg .wd{font-size:12px;text-align:center;color:var(--sub);padding:2px 0}
+.calg .wd.sun,.calg .d.sun{color:#c0392b}.calg .wd.sat,.calg .d.sat{color:#2f5d8a}
+.calg .d{position:relative;text-align:center;font-size:15px;padding:9px 0;cursor:pointer;user-select:none}
+.calg .d.in{background:var(--accS)}
+.calg .d.s,.calg .d.e{background:var(--acc);color:#fff!important;font-weight:700}
+.calg .d.s{border-radius:18px 0 0 18px}.calg .d.e{border-radius:0 18px 18px 0}.calg .d.s.e{border-radius:18px}
+.calg .d.busy::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#d9534f}
+.calg .d.today{text-decoration:underline}
 .getsudo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accS)}
 .busybox{background:#fde8e8;border:1px solid #e9a3a3;margin-top:10px}
 .busyrow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
@@ -88,6 +104,12 @@ table.grid th.busy{background:#f6c9c9}
 <h2><span class="num">1</span>期間</h2>
 <label class="row">開始日 <input type="date" id="startDate"></label>
 <label class="row">終了日 <input type="date" id="endDate"></label>
+<details id="calBox" class="calbox"><summary>📅 カレンダーをタップして決める</summary>
+<div class="calbar"><button class="small" id="gsPrev">◀</button><span id="gsName" class="gsname"></span><button class="small" id="gsNext">▶</button></div>
+<div class="hint" style="margin:2px 0 6px">◀ ▶ で月度（16日〜翌月15日）をまとめて選べます。期間を変えたいときは、カレンダーの<b>はじめの日</b>と<b>おわりの日</b>を順にタップしてください。</div>
+<div id="calMsg" class="calmsg"></div>
+<div id="cal"></div>
+</details>
 <div class="hint" id="periodInfo"></div>
 <details class="getsudo busybox" id="busyBox">
  <summary style="font-weight:700;cursor:pointer">🎌 繁忙期（任意）<span id="busyCount" class="hint" style="font-weight:400;margin-left:6px"></span></summary>
@@ -253,6 +275,27 @@ function gsEnd(){const g=getsudo();return new Date(g.y,g.m-1,15)}
 function periodFrac(){const s=parse(st.start),e=parse(st.end),ge=gsEnd();const D=Math.round((e-s)/86400000)+1;const rem=Math.round((ge-s)/86400000)+1;return e<ge&&rem>0?Math.min(1,D/rem):1}
 function offTargets(carry){const base=scaledOff(0),f=periodFrac();const r=x=>Math.max(0,Math.round(x*f));
  return {reg:carry.slice(0,5).map(c=>r(base.reg-c.mOff)),min:r(base.min-carry[5].mOff),max:Math.max(r(base.min-carry[5].mOff),r(base.max-carry[5].mOff))}}
+// ---------- カレンダーで期間を選ぶ ----------
+let calPick="start";
+function setPeriod(s,e){st.start=s;st.end=e;$("startDate").value=s;$("endDate").value=e;save();renderAll()}
+function renderCal(){const box=$("cal");if(!box)return;const s=parse(st.start),e=parse(st.end);const g=getsudo();
+ $("gsName").textContent=(g.y!==new Date().getFullYear()?g.y+"年":"")+g.m+"月度";
+ const sk=st.start,ek=st.end;const months=[[s.getFullYear(),s.getMonth()]];let y=s.getFullYear(),m=s.getMonth();
+ while(new Date(y,m+1,1)<=e){m++;if(m>11){m=0;y++}months.push([y,m])}
+ const tk=key(new Date());let html="";
+ months.forEach(([yy,mm])=>{html+="<div class='calm'><h4>"+yy+"年"+(mm+1)+"月</h4><div class='calg'>"+["日","月","火","水","木","金","土"].map((w,i)=>"<div class='wd"+(i===0?" sun":i===6?" sat":"")+"'>"+w+"</div>").join("");
+  const first=new Date(yy,mm,1).getDay();for(let i=0;i<first;i++)html+="<div></div>";
+  const nd=new Date(yy,mm+1,0).getDate();for(let d=1;d<=nd;d++){const dt=new Date(yy,mm,d),k=key(dt),wd=dt.getDay();
+   const c=["d"];if(wd===0)c.push("sun");if(wd===6)c.push("sat");if(k>=sk&&k<=ek)c.push("in");if(k===sk)c.push("s");if(k===ek)c.push("e");if(isBusy(dt))c.push("busy");if(k===tk)c.push("today");
+   html+="<div class='"+c.join(" ")+"' data-k='"+k+"'>"+d+"</div>"}
+  html+="</div></div>"});
+ box.innerHTML=html;
+ $("calMsg").textContent=calPick==="end"?"はじめの日："+md(s)+"　→　おわりの日をタップしてください（そのままでもOK）":md(s)+"（"+WD[wdOf(s)]+"）〜 "+md(e)+"（"+WD[wdOf(e)]+"）";}
+$("cal").addEventListener("click",ev=>{const d=ev.target.closest(".d");if(!d)return;const k=d.dataset.k;
+ if(calPick==="end"&&k>=st.start){const n=Math.round((parse(k)-parse(st.start))/86400000)+1;if(n<7||n>62){$("calMsg").textContent="期間は7日〜62日の間で選んでください";return}calPick="start";setPeriod(st.start,k)}
+ else{calPick="end";setPeriod(k,defaultEnd(k))}});
+function shiftGs(dir){const g=getsudo();let y=g.y,m=g.m+dir;if(m<1){m=12;y--}if(m>12){m=1;y++}calPick="start";setPeriod(key(new Date(y,m-2,16)),key(new Date(y,m-1,15)))}
+$("gsPrev").addEventListener("click",()=>shiftGs(-1));$("gsNext").addEventListener("click",()=>shiftGs(1));
 function scaledOff(D){const ge=parse(st.end)>gsEnd()?parse(st.end):gsEnd();D=Math.round((ge-gsStart())/86400000)+1;return {reg:offMonth()||Math.round(9*D/30),min:Math.round(st.off7min*D/30),max:Math.round(Math.max(st.off7min,st.off7max)*D/30)}}
 function renderPeriod(){const ds=periodDays();const o=scaledOff(ds.length);const g=getsudo();
  $("periodInfo").textContent=md(ds[0])+"（"+WD[wdOf(ds[0])]+"）〜 "+md(ds[ds.length-1])+"（"+WD[wdOf(ds[ds.length-1])]+"） 全"+ds.length+"日";
@@ -315,12 +358,12 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function renderBusy(){const box=$("busyList");if(!box)return;const L=st.busy||[];$("busyCount").textContent=L.length?"（"+L.length+"件登録中）":"";
  box.innerHTML=L.length?L.map((r,i)=>"<div class='busyrow'>・"+md(parse(r.s))+"〜"+md(parse(r.e))+" <button class='small' data-i='"+i+"'>削除</button></div>").join(""):"<div class='hint'>登録なし</div>"}
 $("busyAdd").addEventListener("click",()=>{const s=$("busyS").value,e=$("busyE").value||$("busyS").value;if(!s)return;const a=s<=e?{s,e}:{s:e,e:s};
- if(!st.busy)st.busy=[];st.busy.push(a);st.busy.sort((x,y)=>x.s<y.s?-1:1);save();$("busyS").value="";$("busyE").value="";renderBusy();renderHope()});
-$("busyList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;st.busy.splice(+b.dataset.i,1);save();renderBusy();renderHope()});
+ if(!st.busy)st.busy=[];st.busy.push(a);st.busy.sort((x,y)=>x.s<y.s?-1:1);save();$("busyS").value="";$("busyE").value="";renderBusy();renderHope();renderCal()});
+$("busyList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;st.busy.splice(+b.dataset.i,1);save();renderBusy();renderHope();renderCal()});
 $("busyRun12").value=st.busyRun12||st.run12;$("busyRun12").addEventListener("change",()=>{const v=parseInt($("busyRun12").value,10);st.busyRun12=isNaN(v)?null:v;save()});
 $("busyRun35").value=st.busyRun35||st.run35;$("busyRun35").addEventListener("change",()=>{const v=parseInt($("busyRun35").value,10);st.busyRun35=isNaN(v)?null:v;save()});
 $("busy12").checked=!!st.busy12;$("busy12").addEventListener("change",()=>{st.busy12=$("busy12").checked;save()});
-function renderAll(){renderBusy();renderPeriod();renderHope();renderPrev()}
+function renderAll(){renderBusy();renderPeriod();renderCal();renderHope();renderPrev()}
 renderNames();renderAll();
 
 // ---------- photo reading (Claude) ----------
@@ -487,13 +530,15 @@ function read(P,corners,ncol,forest,rowsWanted){const nrow=10;const Wp=warp(P.G,
     let lab=f[0]<0.02||(f[12]<0.01&&f[14]<0.6)?"":forest?predictForest(forest,f):"?";
     res[r].push(lab)}}
   // 丸の判定：広い範囲で円を探したスコア（f[19]）を使う。まかない当番（丸）は1日1人
+  // 8の行（メンバー7）の丸：その表のふつうのBより目立って丸らしいものだけを丸にする
+  let thr8=0.65;if(res[8]){const v=[];for(let j=0;j<ncol;j++)if(["B","Ⓑ","Ⓐ"].includes(res[8][j]))v.push(feats[8][j][19]);v.sort((x,y)=>x-y);if(v.length>=3){const med=v[Math.floor(v.length/2)];thr8=Math.max(0.6,Math.min(0.68,med+0.2))}}
   const colBest=[];let hit=0;
   for(let j=0;j<ncol;j++){let best=-1,bs=0,cand=-1,cs=0;
     for(let r=0;r<5;r++){if(!res[r]||!["B","Ⓑ","A","Ⓐ"].includes(res[r][j]))continue;const isA=res[r][j]==="A"||res[r][j]==="Ⓐ";res[r][j]=isA?"A":"B";
       const sc=feats[r][j][19];if(sc>cs){cs=sc;cand=r}if(sc>=0.6&&sc>bs){bs=sc;best=r}}
     if(best>=0){res[best][j]=res[best][j]==="A"?"Ⓐ":"Ⓑ";hit++}colBest.push(best<0?[cand,cs]:null);
 
-    if(res[8]&&["B","Ⓑ","Ⓐ"].includes(res[8][j]))res[8][j]=feats[8][j][19]>=0.65?"Ⓐ":"B"}
+    if(res[8]&&["B","Ⓑ","Ⓐ"].includes(res[8][j]))res[8][j]=feats[8][j][19]>=thr8?"Ⓐ":"B"}
   // 丸を書く表（半分以上の日に丸がある）なら、丸が見つからない日はいちばん丸らしいマスを丸にする
   if(rowsWanted===undefined||rowsWanted.includes(0)){if(hit>=ncol*0.5)colBest.forEach((c,j)=>{if(c&&c[0]>=0&&c[1]>=0.5){const r=c[0];res[r][j]=res[r][j]==="A"?"Ⓐ":"Ⓑ"}})}
   return {res,feats,X,Y,warped:Wp,clean:g}}
@@ -655,8 +700,8 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
   return s+t*SW}
  function makanai(S,allowShort){
   const rot=new Array(D).fill(-1);let ptr=c.rotNext;
-  for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
-  const nR=rot.filter(x=>x>=0).length;
+  if(!c.bfMk)for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
+  const nR=c.Rd.filter(Boolean).length;
   const cap=Math.ceil(D/5)+(nR?2:0);const rid=[];
   for(let k=0;k<5;k++){const ids=[];let r=-1;
    for(let i=0;i<D;i++){if(S[k][i]&&(i===0||!S[k][i-1]))r++;ids.push(S[k][i]?r:-1)}rid.push(ids)}
@@ -664,8 +709,14 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
   for(let k=0;k<5;k++){last.push(c.carry[k].mkAgo==null?-99:-c.carry[k].mkAgo);if(c.carry[k].prevRun>0&&S[k][0])rc[k+":0"]=c.carry[k].runMk}
   let nodes=0;
   function go(i){if(i===D)return true;if(++nodes>200000)return false;
-   if(rot[i]>=0&&c.bfMk){const k=rot[i];const kk=k+":"+rid[k][i];mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;
-    if(go(i+1))return true;cnt[k]--;last[k]=ol;rc[kk]--;mk[i]=-1;return false}
+   if(c.Rd[i]&&c.bfMk){ // 正社員の朝食番（Ⓐ＝まかない込み）：順番どおりを優先しつつ、まかないの間隔ルールも守る
+    const op=ptr;
+    for(let t=0;t<5;t++){const k=(op+t)%5;if(!S[k][i])continue;const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;
+     const kk=k+":"+rid[k][i];if((rc[kk]||0)>=2)continue;
+     rot[i]=k;ptr=(k+1)%5;mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;if(sh)short[k]++;
+     if(go(i+1))return true;
+     cnt[k]--;last[k]=ol;rc[kk]--;if(sh)short[k]--;mk[i]=-1;rot[i]=-1;ptr=op}
+    return false}
    const w=[];for(let k=0;k<5;k++)if(S[k][i]&&k!==rot[i])w.push(k);
    w.sort((a,b)=>cnt[a]-cnt[b]||last[a]-last[b]);
    for(const k of w){const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;if(cnt[k]>=cap)continue;
