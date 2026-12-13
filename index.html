@@ -56,7 +56,28 @@ details summary{cursor:pointer;font-weight:600}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
 .bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
 .hidden{display:none!important}
+.calbox{margin-top:8px;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px}
+.calbox summary{font-weight:700;cursor:pointer;padding:4px 0}
+.calbar{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0}
+.gsname{font-size:18px;font-weight:700;color:var(--acc);min-width:170px;text-align:center}
+.calmsg{font-size:13px;font-weight:600;color:var(--acc);text-align:center;margin:4px 0}
+.calm{margin:8px 0}
+.calm h4{margin:4px 0;font-size:16px;text-align:center}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0}
+.calg .wd{font-size:12px;text-align:center;color:var(--sub);padding:2px 0}
+.calg .wd.sun,.calg .d.sun{color:#c0392b}.calg .wd.sat,.calg .d.sat{color:#2f5d8a}
+.calg .d{position:relative;text-align:center;font-size:15px;padding:9px 0;cursor:pointer;user-select:none}
+.calg .d.in{background:var(--accS)}
+.calg .d.s,.calg .d.e{background:var(--acc);color:#fff!important;font-weight:700}
+.calg .d.s{border-radius:18px 0 0 18px}.calg .d.e{border-radius:0 18px 18px 0}.calg .d.s.e{border-radius:18px}
+.calg .d.busy::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#d9534f}
+.calg .d.today{text-decoration:underline}
 .getsudo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accS)}
+.busybox{background:#fde8e8;border:1px solid #e9a3a3;margin-top:10px}
+.busyrow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+table.grid th.busy{background:#f6c9c9}
+.bfbox{background:#fdf0dc;border:1px solid #e8c48a}
+.bfbox .hint{color:#7a5a2a}
 .getsudo-name{font-weight:700;color:var(--acc);font-size:16px}
 .modes{display:flex;gap:8px;margin:4px 0 10px}
 .modes button{flex:1;padding:12px 6px;font-size:15px;font-weight:600}
@@ -83,7 +104,25 @@ details summary{cursor:pointer;font-weight:600}
 <h2><span class="num">1</span>期間</h2>
 <label class="row">開始日 <input type="date" id="startDate"></label>
 <label class="row">終了日 <input type="date" id="endDate"></label>
+<details id="calBox" class="calbox"><summary>📅 カレンダーをタップして決める</summary>
+<div class="calbar"><button class="small" id="gsPrev">◀</button><span id="gsName" class="gsname"></span><button class="small" id="gsNext">▶</button></div>
+<div class="hint" style="margin:2px 0 6px">◀ ▶ で月度（16日〜翌月15日）をまとめて選べます。期間を変えたいときは、カレンダーの<b>はじめの日</b>と<b>おわりの日</b>を順にタップしてください。</div>
+<div id="calMsg" class="calmsg"></div>
+<div id="cal"></div>
+</details>
 <div class="hint" id="periodInfo"></div>
+<details class="getsudo busybox" id="busyBox">
+ <summary style="font-weight:700;cursor:pointer">🎌 繁忙期（任意）<span id="busyCount" class="hint" style="font-weight:400;margin-left:6px"></span></summary>
+ <div class="hint" style="margin:2px 0 6px">年末年始・春休み・お盆などの期間を入れると、その間はできるだけ出勤にして、休みは単発だけにします。減った分の休みは期間外に回します。</div>
+ <label class="row">開始 <input type="date" id="busyS"></label>
+ <label class="row">終了 <input type="date" id="busyE"> <button class="small" id="busyAdd">追加</button></label>
+ <div id="busyList"></div>
+ <label class="row" style="margin-top:6px">繁忙期の1・2の連勤上限 <input type="number" id="busyRun12" min="3" max="12"> 日</label>
+ <label class="row">繁忙期の3〜5・7の連勤上限 <input type="number" id="busyRun35" min="3" max="14"> 日</label>
+ <label class="row" style="margin-top:6px"><input type="checkbox" id="busy12" style="width:20px;height:20px"> 繁忙期の月〜水は、1と2が2人とも出勤してもよい</label>
+ <label class="row" style="margin-top:6px"><input type="checkbox" id="busyCapOn" style="width:20px;height:20px"> 繁忙期は、1日に休む日勤の人（1〜5・7）を最大 <input type="number" id="busyCap" min="0" max="6" style="width:70px"> 人まで</label>
+ <div class="hint">月〜水も含めて、繁忙期の毎日に当てはめます。希望休（×）の人も数に入ります。</div>
+</details>
 <div class="getsudo">
  <div><span id="getsudoLabel" class="getsudo-name"></span></div>
  <label class="row">正社員（1〜5）の休み <input type="number" id="offMonth" min="1" max="20"> 日</label>
@@ -95,11 +134,25 @@ details summary{cursor:pointer;font-weight:600}
 <h2><span class="num">2</span>今回より前の勤務 <span class="pill">任意</span></h2>
 <div class="hint">連勤やまかない当番の間隔を、前回から続けて計算するために使います。写真を読み込むか、マスをタップして入力してください（空欄は休み扱い）。</div>
 <div class="btns" id="photoBox">
+  <div class="filebtn" style="background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600"><span>📷 写真から読み取る</span><input type="file" id="ocrFile" accept="image/*" aria-label="写真から読み取る"></div>
   <div class="hidden filebtn" id="photoLabel"><span>📷 前回シフトの写真を読み込む</span><input type="file" id="photo" accept="image/*" aria-label="前回シフトの写真を読み込む"></div>
   <button class="small" id="clearPrev">クリア</button>
 </div>
 <div class="status" id="photoStatus"></div>
-<details open style="margin-top:8px"><summary>ChatGPTなど、ほかのAIで写真を読み取る</summary>
+<div id="ocrPanel" class="hidden" style="margin-top:10px;padding:10px;border:2px solid #ffb066;border-radius:10px;background:#fff8f0">
+ <div style="font-weight:700">📷 写真から読み取る</div>
+ <label class="row">この写真は <select id="ocrGs" style="font-size:15px;padding:6px"></select> の表（<span id="ocrNcol"></span>日分）</label>
+ <canvas id="ocrCanvas" style="width:100%;height:auto;touch-action:none;border:1px solid var(--line);border-radius:6px;background:#eee"></canvas>
+ <div class="hint">写真を選ぶと、表の位置を自動で合わせます。ずれているときは、オレンジの丸4つをドラッグして表の角に合わせてください。
+ <br>・左上：1行目（いちばん上の人）の、16日のマスの左上の角
+ <br>・右上：1行目の、最後の日（15日）のマスの右上の角
+ <br>・右下・左下：8の行（いちばん下の人）の、15日・16日のマスの下の角
+ <br>だいたい合わせたら「🔍 丸の周りを拡大」を押すと、細かく合わせやすくなります。赤い線がマス目にそろえば準備OKです。丸は近くの線の交点にくっつきます。</div>
+ <div class="btns"><button class="small" id="ocrZoom">🔍 丸の周りを拡大</button><button class="small" id="ocrAll">全体を表示</button><button class="small" id="ocrAuto">🔄 自動で合わせ直す</button></div>
+<div class="btns"><button class="small" id="ocrRun" style="background:var(--acc);color:#fff;border-color:var(--acc)">読み取る</button><button class="small" id="ocrCancel">閉じる</button></div>
+ <div class="status" id="ocrMsg"></div>
+</div>
+<details style="margin-top:8px"><summary>うまく読めないとき：ChatGPTなど、ほかのAIで読み取る</summary>
 <ol class="hint" style="padding-left:18px;margin:8px 0">
 <li>「読み取り用の指示をコピー」を押す</li>
 <li>ChatGPT（無料でOK）に前回シフトの写真を添付し、コピーした指示を貼り付けて送る</li>
@@ -131,27 +184,27 @@ details summary{cursor:pointer;font-weight:600}
 <div style="margin-top:12px">
 <div class="hint">正社員（1〜5）の休み日数は「1. 期間」の月度ごとの欄で設定します。</div>
 <div class="getsudo" style="margin:4px 0 8px">
+ <div style="font-weight:700">7の在籍（日勤ベース）</div>
+ <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
+ <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
+ <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
+ <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
+</div>
+<div class="getsudo" style="margin:4px 0 8px">
  <div style="font-weight:700">8の在籍（朝食ベース）</div>
  <label class="row"><input type="checkbox" id="no8" style="width:20px;height:20px"> 8はいない（全期間使わない）</label>
  <label class="row">初出勤日 <input type="date" id="first8"> <button class="small" id="clearFirst8">消す</button></label>
  <label class="row">最終勤務日 <input type="date" id="last8"> <button class="small" id="clearLast8">消す</button></label>
 </div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">朝食番の決め方（7・8がいない時）</div>
+<div class="getsudo bfbox" style="margin:4px 0 8px">
+ <div style="font-weight:700">🍳 朝食番の決め方（7・8がいない時）</div>
  <label class="row">7がいない日の8 <select id="mode8" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
  <label class="row">8がいない日の7 <select id="mode7" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
  <label class="row">朝食＋日勤の人が朝食を休む曜日 <select id="coverWd" style="font-size:15px;padding:6px"><option value="-1">なし</option><option value="2">水</option><option value="3">木</option><option value="4">金</option><option value="5">土</option><option value="6">日</option></select></label>
  <label class="row">その曜日の朝食番 <select id="coverBy" style="font-size:15px;padding:6px"><option value="R">正社員（1〜5を順番に）</option><option value="6">6</option></select></label>
  <label class="row">正社員の朝食番、次は <select id="rotNext" style="font-size:15px;padding:6px"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select> から</label>
  <label class="row"><input type="checkbox" id="bfMk" style="width:20px;height:20px"> 正社員の朝食番は日勤に加えて、その日のまかないも担当する（Ⓐ）</label>
- <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。朝食＋日勤の人は「朝食を休む曜日」はお休みになり、代わりの人が朝食番をします。</div>
-</div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">7の在籍</div>
- <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
- <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
- <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
- <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
+ <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。その曜日は代わりの人が朝食番をします。正社員が代わる日は、朝食＋日勤の7・8は日勤（B）に入ります（6が代わる日はお休み）。</div>
 </div>
 <label class="row">7の休み <input type="number" id="off7min" min="4" max="14"> 〜 <input type="number" id="off7max" min="4" max="14"> 日（全期間いる場合）</label>
 <label class="row">1・2の連勤上限 <input type="number" id="run12" min="3" max="7"> 日</label>
@@ -186,7 +239,7 @@ details summary{cursor:pointer;font-weight:600}
 const MEMBERS=8;
 const WD="月火水木金土日";
 const PREV_CYCLE=["","B","Ⓑ","A","／"];
-const DEF={start:null,end:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
+const DEF={start:null,end:null,busy:[],busy12:false,busyRun12:null,busyRun35:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
 let st;
 function load(){try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem("kitchenShift")||"{}"))}catch(e){st=Object.assign({},DEF)}
  if(!Array.isArray(st.names)||st.names.length!==MEMBERS)st.names=Array(MEMBERS).fill("");}
@@ -224,6 +277,27 @@ function gsEnd(){const g=getsudo();return new Date(g.y,g.m-1,15)}
 function periodFrac(){const s=parse(st.start),e=parse(st.end),ge=gsEnd();const D=Math.round((e-s)/86400000)+1;const rem=Math.round((ge-s)/86400000)+1;return e<ge&&rem>0?Math.min(1,D/rem):1}
 function offTargets(carry){const base=scaledOff(0),f=periodFrac();const r=x=>Math.max(0,Math.round(x*f));
  return {reg:carry.slice(0,5).map(c=>r(base.reg-c.mOff)),min:r(base.min-carry[5].mOff),max:Math.max(r(base.min-carry[5].mOff),r(base.max-carry[5].mOff))}}
+// ---------- カレンダーで期間を選ぶ ----------
+let calPick="start";
+function setPeriod(s,e){st.start=s;st.end=e;$("startDate").value=s;$("endDate").value=e;save();renderAll()}
+function renderCal(){const box=$("cal");if(!box)return;const s=parse(st.start),e=parse(st.end);const g=getsudo();
+ $("gsName").textContent=(g.y!==new Date().getFullYear()?g.y+"年":"")+g.m+"月度";
+ const sk=st.start,ek=st.end;const months=[[s.getFullYear(),s.getMonth()]];let y=s.getFullYear(),m=s.getMonth();
+ while(new Date(y,m+1,1)<=e){m++;if(m>11){m=0;y++}months.push([y,m])}
+ const tk=key(new Date());let html="";
+ months.forEach(([yy,mm])=>{html+="<div class='calm'><h4>"+yy+"年"+(mm+1)+"月</h4><div class='calg'>"+["日","月","火","水","木","金","土"].map((w,i)=>"<div class='wd"+(i===0?" sun":i===6?" sat":"")+"'>"+w+"</div>").join("");
+  const first=new Date(yy,mm,1).getDay();for(let i=0;i<first;i++)html+="<div></div>";
+  const nd=new Date(yy,mm+1,0).getDate();for(let d=1;d<=nd;d++){const dt=new Date(yy,mm,d),k=key(dt),wd=dt.getDay();
+   const c=["d"];if(wd===0)c.push("sun");if(wd===6)c.push("sat");if(k>=sk&&k<=ek)c.push("in");if(k===sk)c.push("s");if(k===ek)c.push("e");if(isBusy(dt))c.push("busy");if(k===tk)c.push("today");
+   html+="<div class='"+c.join(" ")+"' data-k='"+k+"'>"+d+"</div>"}
+  html+="</div></div>"});
+ box.innerHTML=html;
+ $("calMsg").textContent=calPick==="end"?"はじめの日："+md(s)+"　→　おわりの日をタップしてください（そのままでもOK）":md(s)+"（"+WD[wdOf(s)]+"）〜 "+md(e)+"（"+WD[wdOf(e)]+"）";}
+$("cal").addEventListener("click",ev=>{const d=ev.target.closest(".d");if(!d)return;const k=d.dataset.k;
+ if(calPick==="end"&&k>=st.start){const n=Math.round((parse(k)-parse(st.start))/86400000)+1;if(n<7||n>62){$("calMsg").textContent="期間は7日〜62日の間で選んでください";return}calPick="start";setPeriod(st.start,k)}
+ else{calPick="end";setPeriod(k,defaultEnd(k))}});
+function shiftGs(dir){const g=getsudo();let y=g.y,m=g.m+dir;if(m<1){m=12;y--}if(m>12){m=1;y++}calPick="start";setPeriod(key(new Date(y,m-2,16)),key(new Date(y,m-1,15)))}
+$("gsPrev").addEventListener("click",()=>shiftGs(-1));$("gsNext").addEventListener("click",()=>shiftGs(1));
 function scaledOff(D){const ge=parse(st.end)>gsEnd()?parse(st.end):gsEnd();D=Math.round((ge-gsStart())/86400000)+1;return {reg:offMonth()||Math.round(9*D/30),min:Math.round(st.off7min*D/30),max:Math.round(Math.max(st.off7min,st.off7max)*D/30)}}
 function renderPeriod(){const ds=periodDays();const o=scaledOff(ds.length);const g=getsudo();
  $("periodInfo").textContent=md(ds[0])+"（"+WD[wdOf(ds[0])]+"）〜 "+md(ds[ds.length-1])+"（"+WD[wdOf(ds[ds.length-1])]+"） 全"+ds.length+"日";
@@ -251,12 +325,15 @@ $("last8").addEventListener("change",()=>{st.last8=$("last8").value||"";save()})
 $("clearFirst8").addEventListener("click",()=>{st.first8="";$("first8").value="";save()});
 $("clearLast8").addEventListener("click",()=>{st.last8="";$("last8").value="";save()});
 ["mode8","mode7","coverWd","coverBy","rotNext"].forEach(id=>{const el=$(id);el.value=String(st[id]);el.addEventListener("change",()=>{st[id]=(id==="coverWd"||id==="rotNext")?parseInt(el.value,10):el.value;save()})});
+// 朝食を休む曜日を水曜にしたら、その日の朝食番は6を初期値にする（他の曜日は正社員。あとから選び直せる）
+$("coverWd").addEventListener("change",()=>{st.coverBy=st.coverWd===2?"6":"R";$("coverBy").value=st.coverBy;save()});
 $("bfMk").checked=st.bfMk!==false;$("bfMk").addEventListener("change",()=>{st.bfMk=$("bfMk").checked;save()});
 function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!!st.first8&&k<st.first8)}
 function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
 ["off7min","off7max","run12","run35","minB"].forEach(k=>{const el=$(k);el.value=st[k];el.addEventListener("change",()=>{const v=parseInt(el.value,10);if(!isNaN(v)){st[k]=v;save();renderPeriod()}})});
 
-function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
+function isBusy(d){const k=key(d);return (st.busy||[]).some(r=>k>=r.s&&k<=r.e)}
+function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=isBusy(d)?"busy":w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
 
 // ---------- UI: hope grid ----------
 function renderHope(){const days=periodDays();const t=$("hopeGrid");let h=headRow(days);
@@ -282,7 +359,17 @@ $("prevGrid").addEventListener("click",e=>{const td=e.target.closest("td.cell");
 $("clearPrev").addEventListener("click",()=>{const days=prevDays().map(key);Object.keys(st.prev).forEach(k=>{if(days.includes(k.split(":")[1]))delete st.prev[k]});save();renderPrev();$("photoStatus").textContent=""});
 
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderAll(){renderPeriod();renderHope();renderPrev()}
+function renderBusy(){const box=$("busyList");if(!box)return;const L=st.busy||[];$("busyCount").textContent=L.length?"（"+L.length+"件登録中）":"";
+ box.innerHTML=L.length?L.map((r,i)=>"<div class='busyrow'>・"+md(parse(r.s))+"〜"+md(parse(r.e))+" <button class='small' data-i='"+i+"'>削除</button></div>").join(""):"<div class='hint'>登録なし</div>"}
+$("busyAdd").addEventListener("click",()=>{const s=$("busyS").value,e=$("busyE").value||$("busyS").value;if(!s)return;const a=s<=e?{s,e}:{s:e,e:s};
+ if(!st.busy)st.busy=[];st.busy.push(a);st.busy.sort((x,y)=>x.s<y.s?-1:1);save();$("busyS").value="";$("busyE").value="";renderBusy();renderHope();renderCal()});
+$("busyList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;st.busy.splice(+b.dataset.i,1);save();renderBusy();renderHope();renderCal()});
+$("busyRun12").value=st.busyRun12||st.run12;$("busyRun12").addEventListener("change",()=>{const v=parseInt($("busyRun12").value,10);st.busyRun12=isNaN(v)?null:v;save()});
+$("busyRun35").value=st.busyRun35||st.run35;$("busyRun35").addEventListener("change",()=>{const v=parseInt($("busyRun35").value,10);st.busyRun35=isNaN(v)?null:v;save()});
+$("busyCapOn").checked=!!st.busyCapOn;$("busyCapOn").addEventListener("change",()=>{st.busyCapOn=$("busyCapOn").checked;save()});
+$("busyCap").value=st.busyCap==null?2:st.busyCap;$("busyCap").addEventListener("change",()=>{const v=parseInt($("busyCap").value,10);st.busyCap=isNaN(v)?2:Math.max(0,v);save()});
+$("busy12").checked=!!st.busy12;$("busy12").addEventListener("change",()=>{st.busy12=$("busy12").checked;save()});
+function renderAll(){renderBusy();renderPeriod();renderCal();renderHope();renderPrev()}
 renderNames();renderAll();
 
 // ---------- photo reading (Claude) ----------
@@ -324,6 +411,270 @@ $("copyPrompt").addEventListener("click",async()=>{const t=readPrompt();let ok=f
  clearTimeout(m._t);m._t=setTimeout(()=>{m.textContent=""},4000)});
 $("applyPaste").addEventListener("click",()=>{try{$("pasteStatus").innerHTML=applyPrevText($("pasteBox").value);$("pasteBox").value=""}catch(err){$("pasteStatus").innerHTML="<span class='ng'>取り込めませんでした（"+escapeHtml(err.message||String(err))+"）。</span>AIの答えの { から } までを全部貼り付けてください。"}});
 
+// ===== シフト表 写真読み取り（ブラウザ内・外部ライブラリなし） =====
+const SHIFT_OCR=(function(){
+const CS=48, S=24, PAD=24;
+function toGray(img,maxw){ // img: HTMLImageElement / ImageBitmap
+  const sc=Math.min(1,maxw/img.width);const w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const g=cv.getContext("2d");g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data;const out=new Float32Array(w*h);
+  for(let i=0,j=0;i<out.length;i++,j+=4)out[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {w,h,d:out,scale:sc};
+}
+function integral(G){const {w,h,d}=G;const I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=d[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}return I}
+function binar(G,win,c){const {w,h,d}=G;const I=integral(G);const r=win>>1;const out=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+    const s=I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0];const m=s/((y1-y0)*(x1-x0));out[y*w+x]=(m-d[y*w+x])>c?1:0}}
+  return out}
+function runs(bw,w,h,L,horiz){const out=new Uint8Array(w*h);
+  if(horiz){for(let y=0;y<h;y++){let x=0;while(x<w){if(bw[y*w+x]){let e=x;while(e<w&&bw[y*w+e])e++;if(e-x>=L)for(let k=x;k<e;k++)out[y*w+k]=1;x=e}else x++}}}
+  else{for(let x=0;x<w;x++){let y=0;while(y<h){if(bw[y*w+x]){let e=y;while(e<h&&bw[e*w+x])e++;if(e-y>=L)for(let k=y;k<e;k++)out[k*w+x]=1;y=e}else y++}}}
+  return out}
+function dilate(m,w,h,r){const out=new Uint8Array(w*h);const t=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-r;k<=r&&!v;k++){const xx=x+k;if(xx>=0&&xx<w&&m[y*w+xx])v=1}t[y*w+x]=v}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-r;k<=r&&!v;k++){const yy=y+k;if(yy>=0&&yy<h&&t[yy*w+x])v=1}out[y*w+x]=v}
+  return out}
+// 写真の前処理（スナップ用の交点マスク）
+function prepare(img){const G=toGray(img,1600);const bw=binar(G,31,10);
+  const hl=runs(bw,G.w,G.h,Math.floor(G.w/40),true),vl=runs(bw,G.w,G.h,Math.floor(G.h/40),false);
+  const hd=dilate(hl,G.w,G.h,1),vd=dilate(vl,G.w,G.h,1);const inter=new Uint8Array(G.w*G.h);for(let i=0;i<inter.length;i++)inter[i]=hd[i]&vd[i];
+  return {G,inter}}
+function snap(P,p,r){const {w,h}=P.G;const x=Math.round(p[0]),y=Math.round(p[1]);let best=null,bd=1e9;
+  for(let yy=Math.max(0,y-r);yy<Math.min(h,y+r);yy++)for(let xx=Math.max(0,x-r);xx<Math.min(w,x+r);xx++){if(P.inter[yy*w+xx]){const d=(xx-x)**2+(yy-y)**2;if(d<bd){bd=d;best=[xx,yy]}}}
+  return best||[x,y]}
+function solve(A,b){const n=b.length;const M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+  return M.map((r,i)=>r[n]/r[i])}
+function homography(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];
+  A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}const h=solve(A,b);return h.concat([1])}
+function warp(G,corners,ncol,nrow){const W=ncol*CS+2*PAD,H=nrow*CS+2*PAD;
+  const Hm=homography([[PAD,PAD],[W-PAD,PAD],[W-PAD,H-PAD],[PAD,H-PAD]],corners);const out=new Float32Array(W*H);const {w,h,d}=G;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=Hm[6]*x+Hm[7]*y+1;const sx=(Hm[0]*x+Hm[1]*y+Hm[2])/z,sy=(Hm[3]*x+Hm[4]*y+Hm[5])/z;
+    const x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=w-1||y0>=h-1){out[y*W+x]=255;continue}
+    const fx=sx-x0,fy=sy-y0,i=y0*w+x0;out[y*W+x]=d[i]*(1-fx)*(1-fy)+d[i+1]*fx*(1-fy)+d[i+w]*(1-fx)*fy+d[i+w+1]*fx*fy}
+  return {w:W,h:H,d:out}}
+function refine(bw,W,H,ncol,nrow){const X=[],Y=[];const R=12,hh=16;
+  for(let i=0;i<=nrow;i++){X.push([]);Y.push([]);for(let j=0;j<=ncol;j++){let px,py;
+    if(i===0&&j===0){px=PAD;py=PAD}else if(i===0){px=X[i][j-1]+CS;py=Y[i][j-1]}else if(j===0){px=X[i-1][j];py=Y[i-1][j]+CS}
+    else{px=X[i-1][j]+(X[i][j-1]-X[i-1][j-1]);py=Y[i][j-1]+(Y[i-1][j]-Y[i-1][j-1])}
+    px=Math.min(Math.max(px,0),W-1);py=Math.min(Math.max(py,0),H-1);
+    let y0=Math.max(0,Math.round(py-hh)),y1=Math.min(H,Math.round(py+hh)),x0=Math.max(0,Math.round(px-R)),x1=Math.min(W,Math.round(px+R+1));
+    let bx=px,bv=-1;for(let x=x0;x<x1;x++){let s=0;for(let y=y0;y<y1;y++)s+=bw[y*W+x];if(s>bv){bv=s;bx=x}}const nx=bv>hh*0.6?bx:px;
+    x0=Math.max(0,Math.round(nx-hh));x1=Math.min(W,Math.round(nx+hh));y0=Math.max(0,Math.round(py-R));y1=Math.min(H,Math.round(py+R+1));
+    let by=py,bv2=-1;for(let y=y0;y<y1;y++){let s=0;for(let x=x0;x<x1;x++)s+=bw[y*W+x];if(s>bv2){bv2=s;by=y}}const ny=bv2>hh*0.6?by:py;
+    X[i].push(nx);Y[i].push(ny)}}
+  return {X,Y}}
+function areaResize(src,sw,sh,dw,dh){const out=new Float32Array(dw*dh);
+  for(let y=0;y<dh;y++){const fy0=y*sh/dh,fy1=(y+1)*sh/dh;for(let x=0;x<dw;x++){const fx0=x*sw/dw,fx1=(x+1)*sw/dw;let s=0,a=0;
+    for(let yy=Math.floor(fy0);yy<Math.ceil(fy1);yy++){const wy=Math.min(yy+1,fy1)-Math.max(yy,fy0);if(wy<=0)continue;
+      for(let xx=Math.floor(fx0);xx<Math.ceil(fx1);xx++){const wx=Math.min(xx+1,fx1)-Math.max(xx,fx0);if(wx<=0)continue;s+=src[yy*sw+xx]*wx*wy;a+=wx*wy}}
+    out[y*dw+x]=a?s/a:0}}return out}
+function pct(arr,p){const a=Array.from(arr).sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(p/100*(a.length-1)))]}
+// ---- features ----
+const yy=[],xx=[];for(let y=0;y<S;y++)for(let x=0;x<S;x++){yy.push(y+0.5);xx.push(x+0.5)}
+const rr=yy.map((y,i)=>Math.hypot(xx[i]-S/2,y-S/2)/S),angA=yy.map((y,i)=>Math.atan2(y-S/2,xx[i]-S/2));
+const anti=yy.map((y,i)=>Math.abs(xx[i]+y-S)<S*0.13),main=yy.map((y,i)=>Math.abs(xx[i]-y)<S*0.13);
+const ring=rr.map(r=>r>0.36&&r<0.52),inner=rr.map(r=>r<0.3);
+function normCell(cell,cw,ch){const m=0.03;const x0=Math.floor(cw*m),y0=Math.floor(ch*m),w=cw-2*x0,h=ch-2*y0;if(w<4||h<4)return new Float32Array(S*S);
+  const c=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)c[y*w+x]=cell[(y+y0)*cw+x+x0];
+  const valid=c.filter(v=>v>=0);const bg=valid.length?pct(valid,90):255;for(let i=0;i<c.length;i++)if(c[i]<0)c[i]=bg;const den=Math.max(bg*0.45,20);for(let i=0;i<c.length;i++){let v=(bg-c[i])/den;v=v<0?0:v>1?1:v;c[i]=v<0.25?0:v}
+  return areaResize(c,w,h,S,S)}
+function bboxFeat(n,innerOnly){const m=innerOnly?n.map((v,i)=>rr[i]<0.36?v:0):n;let x0=S,x1=-1,y0=S,y1=-1;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(m[y*S+x]>0.3){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return [0,0];const w=x1-x0+1,h=y1-y0+1;const th=Math.max(1,Math.floor(h/4));const p=new Float32Array(w);
+  for(let y=y0;y<y0+th;y++)for(let x=x0;x<=x1;x++)p[x-x0]+=m[y*S+x];let t=1e-6,mm=0;for(let k=0;k<w;k++){t+=p[k];mm+=p[k]*k}mm/=t;let v=0;for(let k=0;k<w;k++)v+=p[k]*(k-mm)**2;
+  return [Math.sqrt(v/t)/w,mm/w]}
+const CA=[];for(let k=0;k<40;k++)CA.push(k*2*Math.PI/40);
+function circScore(n){const b=new Uint8Array(S*S);for(let i=0;i<S*S;i++)b[i]=n[i]>0.3?1:0;const m=dilate(b,S,S,1);let best=0;
+  for(let r=0.36*S;r<0.6*S;r+=0.04*S)for(const dx of[-2,0,2])for(const dy of[-2,0,2]){let ins=0,hit=0;
+    for(const a of CA){const x=S/2+dx+r*Math.cos(a),y=S/2+dy+r*Math.sin(a);if(x>=0&&x<S&&y>=0&&y<S){ins++;hit+=m[Math.floor(y)*S+Math.floor(x)]}}
+    if(ins>=20&&hit/ins>best)best=hit/ins}
+  return best}
+function circBig(g,W,H,x0,y0,x1,y1){ // セルを広げた範囲で、中心付近の大きな円を探す
+  const cw=x1-x0,ch=y1-y0,mx=Math.round(cw*0.3),my=Math.round(ch*0.3);const X0=Math.max(0,x0-mx),Y0=Math.max(0,y0-my),X1=Math.min(W,x1+mx),Y1=Math.min(H,y1+my);
+  const w=X1-X0,h=Y1-Y0;const c=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)c[y*w+x]=g[(y+Y0)*W+x+X0];
+  const valid=c.filter(v=>v>=0);const bg=valid.length?pct(valid,90):255;const den=Math.max(bg*0.45,20);const b=new Uint8Array(w*h);
+  for(let i=0;i<c.length;i++){const v=c[i]<0?0:(bg-c[i])/den;b[i]=v>0.3?1:0}const m=dilate(b,w,h,1);
+  const cx=(x0+x1)/2-X0,cy=(y0+y1)/2-Y0,sz=(cw+ch)/2;let best=0,bq=0;
+  for(let r=0.42*sz;r<=0.72*sz;r+=0.05*sz)for(const dx of[-0.08,0,0.08])for(const dy of[-0.08,0,0.08]){let ins=0,hit=0,qs=[0,0,0,0];
+    for(let a=0;a<48;a++){const t=a*2*Math.PI/48;const x=Math.round(cx+dx*sz+r*Math.cos(t)),y=Math.round(cy+dy*sz+r*Math.sin(t));
+      if(x>=0&&x<w&&y>=0&&y<h){ins++;if(m[y*w+x]){hit++;qs[Math.floor(a/12)]=1}}}
+    if(ins>=30){const sc=hit/ins;if(sc>best){best=sc;bq=qs[0]+qs[1]+qs[2]+qs[3]}}}
+  return [best,bq/4]}
+function features(cell,cw,ch,row){const n=normCell(cell,cw,ch);let t=1e-6,ink=0,an=0,mn=0,rf=0,inn=0;
+  for(let i=0;i<S*S;i++){const v=n[i];t+=v;if(anti[i])an+=v;if(main[i])mn+=v;if(ring[i])rf+=v;if(inner[i])inn+=v}ink=(t-1e-6)/(S*S);
+  let secs=0;for(let s=0;s<16;s++){const a0=-Math.PI+s*Math.PI/8;let q=0;for(let i=0;i<S*S;i++)if(ring[i]&&angA[i]>=a0&&angA[i]<a0+Math.PI/8)q+=n[i];if(q>0.6)secs++}
+  const [ts,tm]=bboxFeat(n,false),[ts2]=bboxFeat(n,true);
+  // geometry
+  let x0=S,x1=-1,y0=S,y1=-1,sw=0,mx=0,my=0;const P=[];for(let y=0;y<S;y++)for(let x=0;x<S;x++){const v=n[y*S+x];if(v>0.3){P.push([x,y,v]);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;sw+=v;mx+=x*v;my+=y*v}}
+  let xe=0,ye=0,dfrac=0,vstroke=0,linefit=0,s2=0,c2=1,center=0;
+  for(let y=Math.floor(S*0.25);y<Math.floor(S*0.75);y++)for(let x=Math.floor(S*0.25);x<Math.floor(S*0.75);x++)center+=n[y*S+x];center/=(S*S/4);
+  if(P.length>=5){mx/=sw;my/=sw;xe=(x1-x0+1)/S;ye=(y1-y0+1)/S;const bw=x1-x0+1,bh=y1-y0+1;let cxx=0,cyy=0,cxy=0,dg=0;
+    for(const [x,y,v] of P){cxx+=(x-mx)**2*v;cyy+=(y-my)**2*v;cxy+=(x-mx)*(y-my)*v;const u=(x-x0)/bw,w2=(y-y0)/bh;if(Math.abs(u-w2)<0.15||Math.abs(u+w2-1)<0.15)dg+=v}
+    dfrac=dg/sw;const th=0.5*Math.atan2(2*cxy,cxx-cyy);const dx=Math.cos(th),dy=Math.sin(th);let lf=0;for(const [x,y,v] of P){if(Math.abs(-(x-mx)*dy+(y-my)*dx)<S*0.09)lf+=v}linefit=lf/sw;s2=Math.sin(2*th);c2=Math.cos(2*th);
+    const lw=Math.max(2,Math.floor(bw*0.28));let rows=0;for(let y=y0;y<=y1;y++){let any=0;for(let x=x0;x<x0+lw;x++)if(n[y*S+x]>0.3){any=1;break}rows+=any}vstroke=rows/bh}
+  const cs=circScore(n);
+  return [ink,an/t,mn/t,secs/16,rf/t,inn/t,ts,tm,ts2,xe,ye,dfrac,center,vstroke,linefit,s2,c2,cs,(row===6||row===9)?1:0]}
+// ---- forest ----
+function forestProb(F,x){const p=new Array(F.classes.length).fill(0);for(const t of F.trees){let k=0;while(t.f[k]>=0){k=x[t.f[k]]<=t.t[k]?t.l[k]:t.r[k]}
+  const v=t.v[k];for(let c=0;c<v.length;c++)p[c]+=v[c]/F.trees.length}return p}
+function predictForest(F,x){const p=forestProb(F,x);let b=0;for(let c=1;c<p.length;c++)if(p[c]>p[b])b=c;return F.classes[b]}
+// メイン：写真の4隅から各マスの記号を返す
+function read(P,corners,ncol,forest,rowsWanted){const nrow=10;const Wp=warp(P.G,corners,ncol,nrow);
+  const bw=binar(Wp,31,10);const {X,Y}=refine(bw,Wp.w,Wp.h,ncol,nrow);
+  const lm=dilate((()=>{const a=runs(bw,Wp.w,Wp.h,Math.floor(CS*1.5),true),b=runs(bw,Wp.w,Wp.h,Math.floor(CS*1.5),false);for(let i=0;i<a.length;i++)a[i]|=b[i];return a})(),Wp.w,Wp.h,1);
+  const g=Wp.d.slice();for(let i=0;i<g.length;i++)if(lm[i])g[i]=-1;
+  const res=[],feats=[];
+  for(let r=0;r<nrow;r++){res.push([]);feats.push([]);for(let j=0;j<ncol;j++){
+    if(rowsWanted&&!rowsWanted.includes(r)){res[r].push(null);feats[r].push(null);continue}
+    const x0=Math.round(Math.max(X[r][j],X[r+1][j])),x1=Math.round(Math.min(X[r][j+1],X[r+1][j+1])),y0=Math.round(Math.max(Y[r][j],Y[r][j+1])),y1=Math.round(Math.min(Y[r+1][j],Y[r+1][j+1]));
+    const cw=Math.max(4,x1-x0),ch=Math.max(4,y1-y0);const cell=new Float32Array(cw*ch);
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const sx=Math.min(Wp.w-1,x0+x),sy=Math.min(Wp.h-1,y0+y);cell[y*cw+x]=g[sy*Wp.w+sx]}
+    const f=features(cell,cw,ch,r);const cb=circBig(g,Wp.w,Wp.h,x0,y0,x0+cw,y0+ch);f.push(cb[0],cb[1]);feats[r].push(f);
+    let lab=f[0]<0.02||(f[12]<0.01&&f[14]<0.6)?"":forest?predictForest(forest,f):"?";
+    res[r].push(lab)}}
+  // 丸の判定：広い範囲で円を探したスコア（f[19]）を使う。まかない当番（丸）は1日1人
+  // 8の行（メンバー7）の丸：その表のふつうのBより目立って丸らしいものだけを丸にする
+  let thr8=0.65;if(res[8]){const v=[];for(let j=0;j<ncol;j++)if(["B","Ⓑ","Ⓐ"].includes(res[8][j]))v.push(feats[8][j][19]);v.sort((x,y)=>x-y);if(v.length>=3){const med=v[Math.floor(v.length/2)];thr8=Math.max(0.6,Math.min(0.68,med+0.2))}}
+  const colBest=[];let hit=0;
+  for(let j=0;j<ncol;j++){let best=-1,bs=0,cand=-1,cs=0;
+    for(let r=0;r<5;r++){if(!res[r]||!["B","Ⓑ","A","Ⓐ"].includes(res[r][j]))continue;const isA=res[r][j]==="A"||res[r][j]==="Ⓐ";res[r][j]=isA?"A":"B";
+      const sc=feats[r][j][19];if(sc>cs){cs=sc;cand=r}if(sc>=0.6&&sc>bs){bs=sc;best=r}}
+    if(best>=0){res[best][j]=res[best][j]==="A"?"Ⓐ":"Ⓑ";hit++}colBest.push(best<0?[cand,cs]:null);
+
+    if(res[8]&&["B","Ⓑ","Ⓐ"].includes(res[8][j]))res[8][j]=feats[8][j][19]>=thr8?"Ⓐ":"B"}
+  // 丸を書く表（半分以上の日に丸がある）なら、丸が見つからない日はいちばん丸らしいマスを丸にする
+  if(rowsWanted===undefined||rowsWanted.includes(0)){if(hit>=ncol*0.5)colBest.forEach((c,j)=>{if(c&&c[0]>=0&&c[1]>=0.5){const r=c[0];res[r][j]=res[r][j]==="A"?"Ⓐ":"Ⓑ"}})}
+  return {res,feats,X,Y,warped:Wp,clean:g}}
+
+// ---- 表の自動検出：線の交点を格子としてつなぎ、16日〜最終日×10行の四隅を求める ----
+function blobs(m,w,h){const seen=new Uint8Array(w*h),pts=[];const st=[];
+  for(let i=0;i<w*h;i++){if(!m[i]||seen[i])continue;let sx=0,sy=0,n=0;st.push(i);seen[i]=1;
+    while(st.length){const k=st.pop();const x=k%w,y=(k/w)|0;sx+=x;sy+=y;n++;
+      for(const q of [k-1,k+1,k-w,k+w]){if(q<0||q>=w*h||seen[q]||!m[q])continue;if((q===k-1&&x===0)||(q===k+1&&x===w-1))continue;seen[q]=1;st.push(q)}}
+    if(n>=2)pts.push([sx/n,sy/n])}
+  return pts}
+function median(a){const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0}
+function fitHom(src,dst){ // least squares DLT (h33=1)
+  const A=[],b=[];for(let i=0;i<src.length;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  const N=[...Array(8)].map(()=>new Array(8).fill(0)),r=new Array(8).fill(0);
+  for(let k=0;k<A.length;k++)for(let i=0;i<8;i++){r[i]+=A[k][i]*b[k];for(let j=0;j<8;j++)N[i][j]+=A[k][i]*A[k][j]}
+  const h=solve(N,r);h.push(1);return (x,y)=>{const z=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]}}
+function autoDetect(P,ncol){const {w,h}=P.G;const pts=blobs(P.inter,w,h);if(pts.length<60)return null;
+  // 格子の間隔を推定
+  const grid=new Map();const cs=Math.max(8,Math.round(w/120));const kk=(x,y)=>((x/cs)|0)+","+((y/cs)|0);
+  pts.forEach((p,i)=>{const k=kk(p[0],p[1]);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)});
+  function near(x,y,r){let best=-1,bd=r*r;const x0=((x-r)/cs)|0,x1=((x+r)/cs)|0,y0=((y-r)/cs)|0,y1=((y+r)/cs)|0;
+    for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const L=grid.get(gx+","+gy);if(!L)continue;for(const i of L){const d=(pts[i][0]-x)**2+(pts[i][1]-y)**2;if(d<bd){bd=d;best=i}}}return best}
+  const dxs=[],dys=[];pts.forEach((p,i)=>{let bx=1e9,by=1e9;pts.forEach((q,j)=>{if(i===j)return;const dx=q[0]-p[0],dy=q[1]-p[1];
+    if(dx>3&&Math.abs(dy)<dx*0.3&&dx<bx)bx=dx;if(dy>3&&Math.abs(dx)<dy*0.3&&dy<by)by=dy});if(bx<1e9)dxs.push(bx);if(by<1e9)dys.push(by)});
+  const sx=median(dxs),sy=median(dys);if(!sx||!sy)return null;
+  // 格子をつなぐ（BFS）
+  let bestMap=null;const used=new Uint8Array(pts.length);
+  for(let seed=0;seed<pts.length;seed++){if(used[seed])continue;const idx=new Map(),pos=new Map();const q=[[seed,0,0]];idx.set(seed,[0,0]);pos.set("0,0",seed);used[seed]=1;
+    while(q.length){const [k,i,j]=q.shift();const p=pts[k];
+      const L=pos.get(i+","+(j-1)),Rr=pos.get(i+","+(j+1)),U=pos.get((i-1)+","+j),D=pos.get((i+1)+","+j);
+      const vx=Rr!==undefined?[pts[Rr][0]-p[0],pts[Rr][1]-p[1]]:L!==undefined?[p[0]-pts[L][0],p[1]-pts[L][1]]:[sx,0];
+      const vy=D!==undefined?[pts[D][0]-p[0],pts[D][1]-p[1]]:U!==undefined?[p[0]-pts[U][0],p[1]-pts[U][1]]:[0,sy];
+      for(const [di,dj,v,s] of [[0,1,vx,1],[0,-1,vx,-1],[1,0,vy,1],[-1,0,vy,-1]]){const ni=i+di,nj=j+dj;if(pos.has(ni+","+nj))continue;
+        const len=Math.hypot(v[0],v[1]);const c=near(p[0]+s*v[0],p[1]+s*v[1],Math.max(3,len*0.28));if(c<0||used[c])continue;
+        used[c]=1;idx.set(c,[ni,nj]);pos.set(ni+","+nj,c);q.push([c,ni,nj])}}
+    if(!bestMap||idx.size>bestMap.idx.size)bestMap={idx,pos}}
+  if(!bestMap||bestMap.idx.size<40)return null;
+  // 日付の列：各行で連続して並ぶ列が最も多い範囲
+  const ijs=[...bestMap.idx.values()];const imin=Math.min(...ijs.map(a=>a[0]));
+  const colCount=new Map();ijs.forEach(([i,j])=>colCount.set(j,(colCount.get(j)||0)+1));
+  const js=[...colCount.keys()].sort((a,b)=>a-b);const maxc=Math.max(...colCount.values());const goodJ=js.filter(j=>colCount.get(j)>=maxc*0.5);
+  const j0=Math.min(...goodJ);
+  // 上の行：日付の行の上の線＝格子のいちばん上。1行目のマスはその2行下
+  const rowCount=new Map();ijs.forEach(([i,j])=>{if(j>=j0)rowCount.set(i,(rowCount.get(i)||0)+1)});
+  const is=[...rowCount.keys()].sort((a,b)=>a-b);const maxr=Math.max(...rowCount.values());const top=is.find(i=>rowCount.get(i)>=maxr*0.5);
+  const i1=top+2;
+  const src=[],dst=[];bestMap.idx.forEach(([i,j],k)=>{if(j>=j0&&j<=j0+ncol+1&&i>=top&&i<=i1+12){src.push([j,i]);dst.push(pts[k])}});
+  if(src.length<20)return null;
+  // 外れ値を除いて当てはめ直す（行や列を1つ取り違えた点を除く）
+  let S2=src,D2=dst,T=fitHom(S2,D2);
+  for(let it=0;it<4;it++){const res=S2.map((q,k)=>{const p=T(q[0],q[1]);return Math.hypot(p[0]-D2[k][0],p[1]-D2[k][1])});
+    const lim=Math.max(sy*0.3,median(res)*2.5);const keep=res.map(r=>r<lim);if(keep.every(Boolean))break;
+    S2=S2.filter((_,k)=>keep[k]);D2=D2.filter((_,k)=>keep[k]);if(S2.length<20)break;T=fitHom(S2,D2)}
+  autoDetect.dbg={pts,idx:[...bestMap.idx.entries()],j0,top};
+  const at=(j,i)=>{const k=bestMap.pos.get(i+","+j);return k!==undefined?pts[k]:T(j,i)};
+  return [at(j0,i1),at(j0+ncol,i1),at(j0+ncol,i1+10),at(j0,i1+10)]}
+
+return {prepare,snap,read,features,autoDetect,CS};
+})();
+
+// ---------- 写真読み取り（ページ内） ----------
+(function(){
+const FOREST={"classes":["","A","B","×","Ⓑ","／"],"trees":[{"f":[17,12,-2,9,5,0,-2,1,-2,-2,6,7,16,-2,-2,-2,-2,13,14,-2,-2,0,-2,1,0,-2,-2,-2,12,-2,19,-2,-2],"t":[0.86039,0.07546,-2.0,0.85417,0.60007,0.11131,-2.0,0.42225,-2.0,-2.0,0.18394,0.34688,-0.8537,-2.0,-2.0,-2.0,-2.0,0.42572,0.28703,-2.0,-2.0,0.15434,-2.0,0.34584,0.24157,-2.0,-2.0,-2.0,0.4093,-2.0,0.69792,-2.0,-2.0],"l":[1,2,-1,4,5,6,-1,8,-1,-1,11,12,13,-1,-1,-1,-1,18,19,-1,-1,22,-1,24,25,-1,-1,-1,29,-1,31,-1,-1],"r":[28,3,-1,17,10,7,-1,9,-1,-1,16,15,14,-1,-1,-1,-1,21,20,-1,-1,23,-1,27,26,-1,-1,-1,30,-1,32,-1,-1],"v":[[0.17,0.17,0.157,0.152,0.197,0.155],[0.208,0.208,0.191,0.187,0.016,0.191],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.263,0.241,0.236,0.02,0.241],[0.0,0.522,0.473,0.0,0.0,0.005],[0.0,0.012,0.976,0.0,0.0,0.012],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.012,0.988,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.862,0.138,0.0,0.0,0.0],[0.0,0.991,0.009,0.0,0.0,0.0],[0.0,0.5,0.5,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.005,0.475,0.04,0.48],[0.0,0.0,0.0,0.0,0.041,0.959],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.01,0.914,0.038,0.038],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.01,0.95,0.04,0.0],[0.0,0.0,0.2,0.0,0.8,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.026,0.0,0.974,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[5,-2,19,8,14,17,-2,17,-2,13,-2,-2,-2,2,1,-2,4,5,-2,-2,-2,-2,17,17,2,-2,-2,-2,1,7,-2,-2,-2],"t":[0.17048,-2.0,0.58932,0.14869,0.50969,0.53523,-2.0,0.63295,-2.0,0.82213,-2.0,-2.0,-2.0,0.46647,0.40313,-2.0,0.35208,0.53958,-2.0,-2.0,-2.0,-2.0,0.84432,0.81726,0.3657,-2.0,-2.0,-2.0,0.25914,0.48168,-2.0,-2.0,-2.0],"l":[1,-1,3,4,5,6,-1,8,-1,10,-1,-1,-1,14,15,-1,17,18,-1,-1,-1,-1,23,24,25,-1,-1,-1,29,30,-1,-1,-1],"r":[2,-1,22,13,12,7,-1,9,-1,11,-1,-1,-1,21,16,-1,20,19,-1,-1,-1,-1,28,27,26,-1,-1,-1,32,31,-1,-1,-1],"v":[[0.185,0.181,0.154,0.158,0.162,0.16],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.222,0.189,0.195,0.198,0.196],[0.0,0.277,0.228,0.243,0.007,0.245],[0.0,0.521,0.014,0.0,0.014,0.452],[0.0,0.919,0.024,0.0,0.024,0.032],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.3,0.0,0.3,0.4],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.5,0.0,0.5,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.472,0.518,0.0,0.01],[0.0,0.0,0.791,0.191,0.0,0.017],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.04,0.88,0.0,0.08],[0.0,0.0,0.043,0.957,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.029,0.0,0.971,0.0],[0.0,0.0,0.182,0.0,0.818,0.0],[0.0,0.0,0.1,0.0,0.9,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,0.167,0.0,0.833,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[7,14,9,17,19,13,-2,-2,5,-2,-2,-2,1,-2,4,19,-2,6,-2,-2,-2,-2,15,-2,12,-2,-2],"t":[0.65322,0.6765,0.85417,0.5375,0.38542,0.91813,-2.0,-2.0,0.54504,-2.0,-2.0,-2.0,0.36317,-2.0,0.35656,0.40833,-2.0,0.25743,-2.0,-2.0,-2.0,-2.0,-0.96544,-2.0,0.20633,-2.0,-2.0],"l":[1,2,3,4,5,6,-1,-1,9,-1,-1,-1,13,-1,15,16,-1,18,-1,-1,-1,-1,23,-1,25,-1,-1],"r":[22,21,12,11,8,7,-1,-1,10,-1,-1,-1,14,-1,20,17,-1,19,-1,-1,-1,-1,24,-1,26,-1,-1],"v":[[0.163,0.162,0.163,0.195,0.146,0.171],[0.197,0.195,0.195,0.235,0.176,0.004],[0.0,0.242,0.242,0.292,0.219,0.005],[0.0,0.502,0.498,0.0,0.0,0.0],[0.0,0.981,0.019,0.0,0.0,0.0],[0.0,0.99,0.01,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.5,0.5,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.005,0.564,0.422,0.009],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.008,0.976,0.0,0.016],[0.0,0.0,0.008,0.992,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.019,0.981,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.0,0.0,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.5,0.0,0.0,0.5],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[11,5,-2,3,8,12,-2,4,-2,17,-2,-2,17,15,5,-2,19,-2,-2,-2,11,-2,-2,9,-2,17,-2,9,-2,14,-2,-2,15,14,5,-2,-2,-2,1,-2,-2],"t":[0.67255,0.16309,-2.0,0.59375,0.14261,0.22433,-2.0,0.24729,-2.0,0.6,-2.0,-2.0,0.80476,0.62634,0.6367,-2.0,0.21875,-2.0,-2.0,-2.0,0.48874,-2.0,-2.0,0.83333,-2.0,0.79848,-2.0,0.97917,-2.0,0.22186,-2.0,-2.0,-0.95453,0.61796,0.41683,-2.0,-2.0,-2.0,0.62202,-2.0,-2.0],"l":[1,2,-1,4,5,6,-1,8,-1,10,-1,-1,13,14,15,-1,17,-1,-1,-1,21,-1,-1,24,-1,26,-1,28,-1,30,-1,-1,33,34,35,-1,-1,-1,39,-1,-1],"r":[32,3,-1,23,12,7,-1,9,-1,11,-1,-1,20,19,16,-1,18,-1,-1,-1,22,-1,-1,25,-1,27,-1,29,-1,31,-1,-1,38,37,36,-1,-1,-1,40,-1,-1],"v":[[0.168,0.189,0.158,0.16,0.151,0.174],[0.252,0.283,0.238,0.0,0.226,0.002],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.378,0.317,0.0,0.302,0.003],[0.0,0.531,0.411,0.0,0.054,0.004],[0.0,0.983,0.008,0.0,0.0,0.008],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.992,0.008,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.75,0.25,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.019,0.867,0.0,0.114,0.0],[0.0,0.021,0.928,0.0,0.052,0.0],[0.0,0.022,0.978,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.222,0.778,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.125,0.0,0.875,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.088,0.0,0.912,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.035,0.0,0.965,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.024,0.0,0.976,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.667,0.0,0.333,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.481,0.0,0.519],[0.0,0.0,0.0,0.062,0.0,0.938],[0.0,0.0,0.0,0.636,0.0,0.364],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.969,0.0,0.031],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[6,9,-2,-2,14,3,13,13,1,16,-2,11,-2,-2,-2,4,-2,14,-2,-2,11,9,-2,-2,19,0,-2,-2,-2,12,-2,14,-2,-2,11,-2,-2],"t":[0.14625,0.79167,-2.0,-2.0,0.73892,0.71875,0.77226,0.45652,0.42743,-0.87681,-2.0,0.56412,-2.0,-2.0,-2.0,0.18747,-2.0,0.61818,-2.0,-2.0,0.5184,0.875,-2.0,-2.0,0.52083,0.13694,-2.0,-2.0,-2.0,0.50383,-2.0,0.22897,-2.0,-2.0,0.64456,-2.0,-2.0],"l":[1,2,-1,-1,5,6,7,8,9,10,-1,12,-1,-1,-1,16,-1,18,-1,-1,21,22,-1,-1,25,26,-1,-1,-1,30,-1,32,-1,-1,35,-1,-1],"r":[4,3,-1,-1,34,29,20,15,14,11,-1,13,-1,-1,-1,17,-1,19,-1,-1,24,23,-1,-1,28,27,-1,-1,-1,31,-1,33,-1,-1,36,-1,-1],"v":[[0.182,0.171,0.128,0.166,0.176,0.176],[0.0,0.515,0.0,0.0,0.0,0.485],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.269,0.007,0.19,0.246,0.26,0.028],[0.0,0.01,0.264,0.342,0.362,0.023],[0.0,0.014,0.374,0.491,0.089,0.033],[0.0,0.025,0.049,0.861,0.016,0.049],[0.0,0.2,0.333,0.0,0.133,0.333],[0.0,0.3,0.5,0.0,0.2,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.6,0.0,0.0,0.4,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.009,0.981,0.0,0.009],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.991,0.0,0.009],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.804,0.0,0.185,0.011],[0.0,0.0,0.973,0.0,0.027,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.111,0.0,0.833,0.056],[0.0,0.0,0.667,0.0,0.0,0.333],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.091,0.0,0.909,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.958,0.0,0.0,0.0,0.0,0.042],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[17,4,1,6,13,8,-2,8,-2,-2,-2,17,5,2,-2,4,-2,-2,-2,6,9,-2,1,-2,-2,-2,16,-2,-2,-2,5,-2,11,-2,-2],"t":[0.86039,0.45745,0.58577,0.13848,0.36364,0.11773,-2.0,0.1606,-2.0,-2.0,-2.0,0.6125,0.49901,0.15853,-2.0,0.29012,-2.0,-2.0,-2.0,0.2881,0.9375,-2.0,0.36045,-2.0,-2.0,-2.0,0.3756,-2.0,-2.0,-2.0,0.37717,-2.0,0.44044,-2.0,-2.0],"l":[1,2,3,4,5,6,-1,8,-1,-1,-1,12,13,14,-1,16,-1,-1,-1,20,21,-1,23,-1,-1,-1,27,-1,-1,-1,31,-1,33,-1,-1],"r":[30,29,26,11,10,7,-1,9,-1,-1,-1,19,18,15,-1,17,-1,-1,-1,25,22,-1,24,-1,-1,-1,28,-1,-1,-1,32,-1,34,-1,-1],"v":[[0.185,0.168,0.163,0.136,0.173,0.174],[0.22,0.2,0.192,0.162,0.019,0.207],[0.0,0.256,0.246,0.208,0.024,0.266],[0.0,0.34,0.327,0.266,0.032,0.035],[0.0,0.891,0.008,0.0,0.025,0.076],[0.0,0.0,0.077,0.0,0.231,0.692],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.25,0.0,0.75,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.523,0.43,0.036,0.01],[0.0,0.0,0.212,0.765,0.0,0.024],[0.0,0.0,0.015,0.956,0.0,0.029],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.015,0.985,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.333,0.667,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.769,0.167,0.065,0.0],[0.0,0.0,0.922,0.0,0.078,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.222,0.0,0.778,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.029,0.0,0.971],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.067,0.0,0.933,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[17,7,18,0,-2,9,5,-2,17,-2,-2,8,16,-2,-2,6,20,-2,-2,-2,6,-2,-2,7,11,-2,-2,1,3,-2,-2,-2,11,14,-2,13,-2,-2,-2],"t":[0.85357,0.6005,0.5,0.12557,-2.0,0.85417,0.68305,-2.0,0.5125,-2.0,-2.0,0.22341,-0.49599,-2.0,-2.0,0.30155,0.875,-2.0,-2.0,-2.0,0.21006,-2.0,-2.0,0.65866,0.81069,-2.0,-2.0,0.43692,0.28125,-2.0,-2.0,-2.0,0.71369,0.28663,-2.0,0.97826,-2.0,-2.0,-2.0],"l":[1,2,3,4,-1,6,7,-1,9,-1,-1,12,13,-1,-1,16,17,-1,-1,-1,21,-1,-1,24,25,-1,-1,28,29,-1,-1,-1,33,34,-1,36,-1,-1,-1],"r":[32,23,20,5,-1,11,8,-1,10,-1,-1,15,14,-1,-1,19,18,-1,-1,-1,22,-1,-1,27,26,-1,-1,31,30,-1,-1,-1,38,35,-1,37,-1,-1,-1],"v":[[0.152,0.181,0.17,0.152,0.185,0.16],[0.184,0.218,0.203,0.178,0.023,0.193],[0.228,0.271,0.249,0.214,0.029,0.01],[0.338,0.011,0.37,0.225,0.042,0.014],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.016,0.559,0.34,0.064,0.021],[0.0,0.028,0.972,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.3,0.7,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.012,0.79,0.148,0.049],[0.0,0.0,0.0,0.0,0.857,0.143],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.015,0.955,0.0,0.03],[0.0,0.0,0.333,0.0,0.0,0.667],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.81,0.0,0.19,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.01,0.03,0.0,0.96],[0.0,0.0,0.0,0.429,0.0,0.571],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.011,0.0,0.0,0.989],[0.0,0.0,0.125,0.0,0.0,0.875],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.009,0.028,0.963,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.111,0.0,0.889,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[7,6,5,-2,0,8,19,-2,17,-2,-2,19,2,6,-2,-2,-2,-2,18,9,-2,-2,-2,14,0,-2,2,-2,-2,-2,-2],"t":[0.64454,0.30877,0.16309,-2.0,0.26077,0.13304,0.34375,-2.0,0.5375,-2.0,-2.0,0.55208,0.53975,0.13001,-2.0,-2.0,-2.0,-2.0,0.5,0.83333,-2.0,-2.0,-2.0,0.63954,0.25507,-2.0,0.43372,-2.0,-2.0,-2.0,-2.0],"l":[1,2,3,-1,5,6,7,-1,9,-1,-1,12,13,14,-1,-1,-1,-1,19,20,-1,-1,-1,24,25,-1,27,-1,-1,-1,-1],"r":[30,23,4,-1,18,11,8,-1,10,-1,-1,17,16,15,-1,-1,-1,-1,22,21,-1,-1,-1,29,26,-1,28,-1,-1,-1,-1],"v":[[0.163,0.16,0.182,0.179,0.155,0.16],[0.194,0.19,0.216,0.212,0.184,0.004],[0.246,0.241,0.274,0.012,0.227,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.32,0.364,0.016,0.301,0.0],[0.0,0.457,0.502,0.009,0.032,0.0],[0.0,0.971,0.029,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.4,0.6,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.017,0.908,0.017,0.059,0.0],[0.0,0.018,0.964,0.018,0.0,0.0],[0.0,0.018,0.982,0.0,0.0,0.0],[0.0,0.667,0.333,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.042,0.032,0.926,0.0],[0.0,0.0,0.043,0.0,0.957,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.956,0.027,0.018],[0.0,0.0,0.0,0.973,0.027,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.857,0.143,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[17,15,8,-2,-2,6,8,-2,-2,4,1,-2,8,12,-2,-2,13,-2,-2,-2,18,10,12,-2,2,-2,-2,-2,-2],"t":[0.85357,-0.92442,0.29171,-2.0,-2.0,0.15359,0.15539,-2.0,-2.0,0.47359,0.38283,-2.0,0.24869,0.28112,-2.0,-2.0,0.80595,-2.0,-2.0,-2.0,0.5,0.9375,0.40899,-2.0,0.28037,-2.0,-2.0,-2.0,-2.0],"l":[1,2,3,-1,-1,6,7,-1,-1,10,11,-1,13,14,-1,-1,17,-1,-1,-1,21,22,23,-1,25,-1,-1,-1,-1],"r":[20,5,4,-1,-1,9,8,-1,-1,19,12,-1,16,15,-1,-1,18,-1,-1,-1,28,27,24,-1,26,-1,-1,-1,-1],"v":[[0.138,0.19,0.136,0.16,0.185,0.19],[0.169,0.233,0.165,0.193,0.006,0.233],[0.0,0.0,0.0,0.078,0.0,0.922],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.226,0.312,0.221,0.231,0.008,0.003],[0.0,0.976,0.0,0.0,0.024,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.332,0.0,0.324,0.34,0.0,0.004],[0.0,0.0,0.486,0.509,0.0,0.006],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.072,0.918,0.0,0.01],[0.0,0.0,0.857,0.0,0.0,0.143],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.989,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.017,0.974,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,0.03,0.0,0.97,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.143,0.0,0.857,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[12,-2,19,8,11,6,2,-2,9,-2,-2,16,-2,10,-2,13,-2,-2,14,-2,-2,12,-2,13,-2,-2,-2],"t":[0.06813,-2.0,0.625,0.27723,0.67535,0.14672,0.21581,-2.0,0.85417,-2.0,-2.0,-0.85201,-2.0,0.89583,-2.0,0.71344,-2.0,-2.0,0.27882,-2.0,-2.0,0.216,-2.0,0.81573,-2.0,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,9,-1,-1,12,-1,14,-1,16,-1,-1,19,-1,-1,22,-1,24,-1,-1,-1],"r":[2,-1,26,21,18,11,8,-1,10,-1,-1,13,-1,15,-1,17,-1,-1,20,-1,-1,23,-1,25,-1,-1,-1],"v":[[0.19,0.128,0.154,0.2,0.166,0.162],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.159,0.19,0.247,0.205,0.2],[0.0,0.198,0.237,0.308,0.007,0.249],[0.0,0.276,0.324,0.041,0.01,0.348],[0.0,0.44,0.516,0.011,0.016,0.016],[0.0,0.941,0.024,0.0,0.0,0.035],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.976,0.024,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.01,0.939,0.02,0.03,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.125,0.25,0.25,0.375,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.167,0.0,0.333,0.5,0.0],[0.0,0.333,0.0,0.667,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.092,0.0,0.908],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.017,0.983,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.991,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[11,0,-2,19,19,17,-2,-2,13,19,4,8,-2,-2,2,-2,-2,-2,-2,9,-2,-2,6,5,-2,-2,8,-2,13,-2,4,-2,-2],"t":[0.63333,0.11551,-2.0,0.55208,0.26042,0.5375,-2.0,-2.0,0.82213,0.38542,0.22867,0.14123,-2.0,-2.0,0.25619,-2.0,-2.0,-2.0,-2.0,0.75,-2.0,-2.0,0.26548,0.59369,-2.0,-2.0,0.13081,-2.0,0.42572,-2.0,0.36772,-2.0,-2.0],"l":[1,2,-1,4,5,6,-1,-1,9,10,11,12,-1,-1,15,-1,-1,-1,-1,20,-1,-1,23,24,-1,-1,27,-1,29,-1,31,-1,-1],"r":[22,3,-1,19,8,7,-1,-1,18,17,14,13,-1,-1,16,-1,-1,-1,-1,21,-1,-1,26,25,-1,-1,28,-1,30,-1,32,-1,-1],"v":[[0.184,0.138,0.17,0.158,0.17,0.181],[0.278,0.208,0.254,0.0,0.256,0.005],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.288,0.351,0.0,0.354,0.007],[0.0,0.448,0.541,0.0,0.0,0.01],[0.0,0.974,0.026,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.11,0.873,0.0,0.0,0.017],[0.0,0.565,0.348,0.0,0.0,0.087],[0.0,0.765,0.118,0.0,0.0,0.118],[0.0,0.929,0.071,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.333,0.0,0.0,0.667],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.005,0.469,0.0,0.526],[0.0,0.0,0.009,0.0,0.0,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.962,0.0,0.038],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.98,0.0,0.02],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.99,0.0,0.01],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[0,-2,19,2,3,14,1,-2,-2,1,6,-2,-2,-2,8,-2,-2,5,1,2,15,-2,7,-2,-2,-2,9,14,-2,-2,-2,11,8,-2,-2,0,17,8,-2,-2,-2,-2,9,-2,-2],"t":[0.07895,-2.0,0.58932,0.2384,0.5,0.6255,0.63139,-2.0,-2.0,0.41459,0.17435,-2.0,-2.0,-2.0,0.18348,-2.0,-2.0,0.60184,0.39038,0.47102,0.65015,-2.0,0.4159,-2.0,-2.0,-2.0,0.77083,0.25582,-2.0,-2.0,-2.0,0.47989,0.15032,-2.0,-2.0,0.21395,0.5625,0.19159,-2.0,-2.0,-2.0,-2.0,0.85417,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,-1,10,11,-1,-1,-1,15,-1,-1,18,19,20,21,-1,23,-1,-1,-1,27,28,-1,-1,-1,32,33,-1,-1,36,37,38,-1,-1,-1,-1,43,-1,-1],"r":[2,-1,42,17,14,9,8,-1,-1,13,12,-1,-1,-1,16,-1,-1,31,26,25,22,-1,24,-1,-1,-1,30,29,-1,-1,-1,35,34,-1,-1,41,40,39,-1,-1,-1,-1,44,-1,-1],"v":[[0.168,0.189,0.163,0.152,0.179,0.149],[1.0,0.0,0.0,0.0,0.0,0.0],[0.024,0.221,0.191,0.178,0.21,0.175],[0.031,0.281,0.236,0.226,0.005,0.222],[0.116,0.0,0.018,0.027,0.0,0.839],[0.0,0.0,0.01,0.031,0.0,0.959],[0.0,0.0,0.0,0.3,0.0,0.7],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.011,0.0,0.0,0.989],[0.0,0.0,0.25,0.0,0.0,0.75],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.929,0.0,0.071,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.381,0.314,0.298,0.006,0.0],[0.0,0.022,0.456,0.511,0.011,0.0],[0.0,0.011,0.932,0.034,0.023,0.0],[0.0,0.012,0.965,0.0,0.024,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.333,0.0,0.0,0.667,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.032,0.011,0.957,0.0,0.0],[0.0,0.75,0.25,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.885,0.115,0.0,0.0,0.0],[0.0,0.375,0.625,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.956,0.044,0.0,0.0,0.0],[0.0,0.965,0.035,0.0,0.0,0.0],[0.0,0.991,0.009,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.026,0.0,0.974,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[5,-2,19,4,17,-2,1,-2,-2,3,15,-2,-2,13,14,13,11,-2,-2,20,-2,-2,-2,6,-2,9,-2,-2,11,-2,-2],"t":[0.16309,-2.0,0.58932,0.22265,0.5375,-2.0,0.37988,-2.0,-2.0,0.28125,-0.43911,-2.0,-2.0,0.78571,0.61796,0.42572,0.68072,-2.0,-2.0,0.875,-2.0,-2.0,-2.0,0.26441,-2.0,0.70833,-2.0,-2.0,0.41431,-2.0,-2.0],"l":[1,-1,3,4,5,-1,7,-1,-1,10,11,-1,-1,14,15,16,17,-1,-1,20,-1,-1,-1,24,-1,26,-1,-1,29,-1,-1],"r":[2,-1,28,9,6,-1,8,-1,-1,13,12,-1,-1,23,22,19,18,-1,-1,21,-1,-1,-1,25,-1,27,-1,-1,30,-1,-1],"v":[[0.171,0.171,0.16,0.162,0.166,0.17],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.207,0.193,0.195,0.201,0.205],[0.0,0.259,0.237,0.245,0.002,0.257],[0.0,0.846,0.154,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.05,0.95,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.014,0.272,0.347,0.003,0.364],[0.0,0.0,0.052,0.0,0.0,0.948],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.02,0.381,0.518,0.005,0.076],[0.0,0.032,0.032,0.816,0.0,0.12],[0.0,0.034,0.034,0.864,0.0,0.068],[0.0,0.154,0.308,0.0,0.0,0.538],[0.0,0.286,0.571,0.0,0.0,0.143],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.019,0.0,0.971,0.0,0.01],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.99,0.0,0.01],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.986,0.0,0.014,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.5,0.0,0.5,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.019,0.0,0.981,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[17,15,14,7,-2,-2,8,-2,-2,0,-2,5,16,2,6,-2,-2,0,9,-2,-2,-2,7,-2,2,-2,6,-2,-2,8,17,-2,-2,-2,19,-2,-2],"t":[0.87981,-0.92442,0.6255,0.64454,-2.0,-2.0,0.32404,-2.0,-2.0,0.11551,-2.0,0.49342,-0.94836,0.37735,0.13109,-2.0,-2.0,0.25016,0.75,-2.0,-2.0,-2.0,0.29621,-2.0,0.26723,-2.0,0.19634,-2.0,-2.0,0.14641,0.5625,-2.0,-2.0,-2.0,0.63542,-2.0,-2.0],"l":[1,2,3,4,-1,-1,7,-1,-1,10,-1,12,13,14,15,-1,-1,18,19,-1,-1,-1,23,-1,25,-1,27,-1,-1,30,31,-1,-1,-1,35,-1,-1],"r":[34,9,6,5,-1,-1,8,-1,-1,11,-1,29,22,17,16,-1,-1,21,20,-1,-1,-1,24,-1,26,-1,28,-1,-1,33,32,-1,-1,-1,36,-1,-1],"v":[[0.158,0.144,0.168,0.187,0.162,0.181],[0.186,0.169,0.195,0.219,0.02,0.212],[0.0,0.0,0.008,0.08,0.0,0.912],[0.0,0.0,0.0,0.556,0.0,0.444],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.009,0.0,0.0,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.242,0.22,0.251,0.261,0.027,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.29,0.331,0.344,0.035,0.0],[0.0,0.007,0.184,0.735,0.075,0.0],[0.0,0.0,0.684,0.079,0.237,0.0],[0.0,0.0,0.857,0.0,0.143,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.2,0.3,0.5,0.0],[0.0,0.0,0.4,0.6,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.009,0.009,0.963,0.018,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.009,0.009,0.981,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.991,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.539,0.461,0.0,0.0,0.0],[0.0,0.989,0.011,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[12,-2,6,14,17,7,-2,-2,11,-2,-2,-2,17,1,9,-2,13,-2,-2,8,14,5,-2,9,-2,-2,-2,4,-2,-2,4,8,-2,10,-2,-2,-2],"t":[0.06813,-2.0,0.14929,0.6352,0.57045,0.71718,-2.0,-2.0,0.644,-2.0,-2.0,-2.0,0.86607,0.38408,0.9375,-2.0,0.80435,-2.0,-2.0,0.25199,0.3429,0.48911,-2.0,0.6875,-2.0,-2.0,-2.0,0.24266,-2.0,-2.0,0.38817,0.20273,-2.0,0.9375,-2.0,-2.0,-2.0],"l":[1,-1,3,4,5,6,-1,-1,9,-1,-1,-1,13,14,15,-1,17,-1,-1,20,21,22,-1,24,-1,-1,-1,28,-1,-1,31,32,-1,34,-1,-1,-1],"r":[2,-1,12,11,8,7,-1,-1,10,-1,-1,-1,30,19,16,-1,18,-1,-1,27,26,23,-1,25,-1,-1,-1,29,-1,-1,36,33,-1,35,-1,-1,-1],"v":[[0.162,0.166,0.174,0.147,0.187,0.163],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.198,0.208,0.176,0.223,0.195],[0.0,0.525,0.02,0.0,0.0,0.455],[0.0,0.929,0.036,0.0,0.0,0.036],[0.0,0.981,0.0,0.0,0.0,0.019],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.667,0.0,0.0,0.333],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.003,0.32,0.281,0.356,0.039],[0.0,0.005,0.481,0.435,0.019,0.061],[0.0,0.0,0.908,0.055,0.037,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.6,0.4,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.01,0.038,0.829,0.0,0.124],[0.0,0.053,0.158,0.105,0.0,0.684],[0.0,0.167,0.5,0.333,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.25,0.75,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.012,0.988,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.026,0.0,0.974,0.0],[0.0,0.0,0.143,0.0,0.857,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.6,0.0,0.4,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[14,8,16,1,17,-2,-2,-2,2,-2,-2,9,17,0,-2,-2,-2,2,19,4,9,-2,-2,2,-2,-2,-2,8,4,-2,-2,-2,16,-2,-2],"t":[0.6255,0.14261,-0.45855,0.3245,0.4875,-2.0,-2.0,-2.0,0.26442,-2.0,-2.0,0.85417,0.5125,0.14449,-2.0,-2.0,-2.0,0.38943,0.55208,0.3391,0.9375,-2.0,-2.0,0.23553,-2.0,-2.0,-2.0,0.22111,0.29492,-2.0,-2.0,-2.0,0.56921,-2.0,-2.0],"l":[1,2,3,4,5,-1,-1,-1,9,-1,-1,12,13,14,-1,-1,-1,18,19,20,21,-1,-1,24,-1,-1,-1,28,29,-1,-1,-1,33,-1,-1],"r":[32,11,8,7,6,-1,-1,-1,10,-1,-1,17,16,15,-1,-1,-1,27,26,23,22,-1,-1,25,-1,-1,-1,31,30,-1,-1,-1,34,-1,-1],"v":[[0.168,0.187,0.165,0.166,0.157,0.157],[0.0,0.273,0.241,0.243,0.229,0.014],[0.0,0.92,0.016,0.0,0.032,0.032],[0.0,0.983,0.017,0.0,0.0,0.0],[0.0,0.333,0.667,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.5,0.5],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.01,0.332,0.342,0.309,0.007],[0.0,0.03,0.97,0.0,0.0,0.0],[0.0,0.75,0.25,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.029,0.505,0.457,0.01],[0.0,0.0,0.035,0.106,0.841,0.018],[0.0,0.0,0.222,0.667,0.0,0.111],[0.0,0.0,0.077,0.923,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.6,0.0,0.0,0.4],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.021,0.979,0.0,0.0],[0.0,0.0,0.222,0.778,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.533,0.0,0.0,0.0,0.0,0.467],[0.0,0.0,0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0,0.0,0.0]]},{"f":[1,1,6,-2,-2,4,8,-2,-2,16,0,8,11,-2,14,-2,-2,-2,15,-2,-2,0,8,13,8,-2,-2,12,-2,-2,-2,6,-2,2,5,-2,-2,-2,7,0,-2,5,-2,-2,-2],"t":[0.47842,0.14291,0.11161,-2.0,-2.0,0.19573,0.16076,-2.0,-2.0,-0.92907,0.28973,0.16798,0.50164,-2.0,0.29038,-2.0,-2.0,-2.0,0.30056,-2.0,-2.0,0.21695,0.23573,0.80595,0.07361,-2.0,-2.0,0.29032,-2.0,-2.0,-2.0,0.19661,-2.0,0.39036,0.42552,-2.0,-2.0,-2.0,0.64454,0.13816,-2.0,0.39753,-2.0,-2.0,-2.0],"l":[1,2,3,-1,-1,6,7,-1,-1,10,11,12,13,-1,15,-1,-1,-1,19,-1,-1,22,23,24,25,-1,-1,28,-1,-1,-1,32,-1,34,35,-1,-1,-1,39,40,-1,42,-1,-1,-1],"r":[38,5,4,-1,-1,9,8,-1,-1,21,18,17,14,-1,16,-1,-1,-1,20,-1,-1,31,30,27,26,-1,-1,29,-1,-1,-1,33,-1,37,36,-1,-1,-1,44,41,-1,43,-1,-1,-1],"v":[[0.143,0.154,0.165,0.203,0.185,0.151],[0.21,0.227,0.243,0.04,0.273,0.007],[0.989,0.0,0.0,0.0,0.0,0.011],[0.0,0.0,0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.288,0.309,0.05,0.347,0.006],[0.0,0.919,0.081,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.025,0.403,0.071,0.492,0.008],[0.0,0.008,0.702,0.016,0.274,0.0],[0.0,0.011,0.956,0.0,0.033,0.0],[0.0,0.111,0.556,0.0,0.333,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.25,0.0,0.0,0.75,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.061,0.939,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.044,0.079,0.132,0.728,0.018],[0.0,0.179,0.25,0.429,0.071,0.071],[0.0,0.312,0.438,0.0,0.125,0.125],[0.0,0.714,0.0,0.0,0.0,0.286],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.778,0.0,0.222,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.023,0.035,0.942,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.012,0.035,0.953,0.0],[0.0,0.0,0.012,0.0,0.988,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.547,0.0,0.453],[0.0,0.0,0.0,0.974,0.0,0.026],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.991,0.0,0.009],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[6,5,19,7,19,-2,-2,-2,-2,-2,5,-2,19,11,5,4,16,-2,-2,-2,-2,1,9,14,-2,-2,13,-2,-2,-2,-2],"t":[0.14929,0.59132,0.58333,0.68773,0.38639,-2.0,-2.0,-2.0,-2.0,-2.0,0.16309,-2.0,0.65625,0.64143,0.42407,0.3681,-0.99557,-2.0,-2.0,-2.0,-2.0,0.62202,0.89583,0.58332,-2.0,-2.0,0.77226,-2.0,-2.0,-2.0,-2.0],"l":[1,2,3,4,5,-1,-1,-1,-1,-1,11,-1,13,14,15,16,17,-1,-1,-1,-1,22,23,24,-1,-1,27,-1,-1,-1,-1],"r":[10,9,8,7,6,-1,-1,-1,-1,-1,12,-1,30,21,20,19,18,-1,-1,-1,-1,29,26,25,-1,-1,28,-1,-1,-1,-1],"v":[[0.177,0.182,0.157,0.162,0.17,0.152],[0.0,0.576,0.005,0.0,0.015,0.404],[0.0,0.023,0.012,0.0,0.035,0.93],[0.0,0.024,0.012,0.0,0.0,0.964],[0.0,0.667,0.333,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.259,0.002,0.226,0.236,0.24,0.037],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.003,0.305,0.318,0.324,0.05],[0.0,0.004,0.438,0.455,0.031,0.071],[0.0,0.0,0.932,0.0,0.068,0.0],[0.0,0.0,0.462,0.0,0.538,0.0],[0.0,0.0,0.222,0.0,0.778,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.008,0.017,0.843,0.0,0.132],[0.0,0.01,0.019,0.971,0.0,0.0],[0.0,0.5,0.5,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.99,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[1,-2,1,5,2,19,0,-2,-2,5,-2,11,-2,-2,16,-2,-2,17,4,10,17,-2,-2,-2,16,6,-2,-2,-2,12,1,-2,6,-2,-2,-2,12,8,-2,-2,6,-2,-2],"t":[0.16725,-2.0,0.48027,0.42514,0.37174,0.55208,0.18153,-2.0,-2.0,0.37444,-2.0,0.44056,-2.0,-2.0,-0.76623,-2.0,-2.0,0.5375,0.23766,0.8125,0.4625,-2.0,-2.0,-2.0,0.5113,0.10237,-2.0,-2.0,-2.0,0.53457,0.38467,-2.0,0.32071,-2.0,-2.0,-2.0,0.29781,0.32055,-2.0,-2.0,0.17454,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,-1,10,-1,12,-1,-1,15,-1,-1,18,19,20,21,-1,-1,-1,25,26,-1,-1,-1,30,31,-1,33,-1,-1,-1,37,38,-1,-1,41,-1,-1],"r":[2,-1,36,17,14,9,8,-1,-1,11,-1,13,-1,-1,16,-1,-1,29,24,23,22,-1,-1,-1,28,27,-1,-1,-1,35,32,-1,34,-1,-1,-1,40,39,-1,-1,42,-1,-1],"v":[[0.173,0.154,0.171,0.184,0.174,0.144],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.186,0.207,0.222,0.211,0.174],[0.0,0.294,0.33,0.034,0.336,0.006],[0.0,0.0,0.041,0.065,0.886,0.008],[0.0,0.0,0.035,0.0,0.956,0.009],[0.0,0.0,0.75,0.0,0.0,0.25],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.062,0.0,0.938,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.111,0.889,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.471,0.505,0.015,0.005,0.005],[0.0,0.95,0.02,0.02,0.0,0.01],[0.0,0.99,0.01,0.0,0.0,0.0],[0.0,0.917,0.083,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.25,0.5,0.0,0.25],[0.0,0.0,0.5,0.0,0.0,0.5],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.981,0.01,0.01,0.0],[0.0,0.0,0.99,0.01,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.857,0.143,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.005,0.0,0.538,0.0,0.456],[0.0,0.0,0.0,0.011,0.0,0.989],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.01,0.0,0.99,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[19,9,12,-2,8,-2,-2,12,17,-2,16,8,-2,-2,8,-2,-2,13,6,-2,-2,-2,2,-2,17,3,-2,-2,-2],"t":[0.55208,0.8125,0.12522,-2.0,0.14185,-2.0,-2.0,0.29338,0.25636,-2.0,0.22733,0.31494,-2.0,-2.0,0.12762,-2.0,-2.0,0.794,0.22782,-2.0,-2.0,-2.0,0.16708,-2.0,0.83333,0.59375,-2.0,-2.0,-2.0],"l":[1,2,3,-1,5,-1,-1,8,9,-1,11,12,-1,-1,15,-1,-1,18,19,-1,-1,-1,23,-1,25,26,-1,-1,-1],"r":[22,7,4,-1,6,-1,-1,17,10,-1,14,13,-1,-1,16,-1,-1,21,20,-1,-1,-1,24,-1,28,27,-1,-1,-1],"v":[[0.181,0.185,0.163,0.168,0.165,0.138],[0.217,0.223,0.196,0.2,0.0,0.164],[0.308,0.377,0.315,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.545,0.455,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.088,0.005,0.028,0.484,0.0,0.396],[0.176,0.0,0.019,0.009,0.0,0.796],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.022,0.011,0.0,0.966],[0.0,0.0,0.0,0.012,0.0,0.988],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.667,0.0,0.0,0.333],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.009,0.037,0.954,0.0,0.0],[0.0,0.01,0.0,0.99,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.009,0.981,0.009],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.01,0.99,0.0],[0.0,0.0,0.0,0.125,0.875,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[5,-2,8,1,5,14,3,12,-2,-2,-2,-2,-2,-2,5,11,0,-2,14,-2,5,-2,-2,1,-2,-2,8,1,11,13,-2,-2,17,-2,-2,11,2,-2,-2,2,-2,-2,0,2,-2,-2,4,-2,-2],"t":[0.16309,-2.0,0.14245,0.49832,0.5384,0.65421,0.625,0.30738,-2.0,-2.0,-2.0,-2.0,-2.0,-2.0,0.39733,0.68574,0.2212,-2.0,0.28638,-2.0,0.39321,-2.0,-2.0,0.43713,-2.0,-2.0,0.27723,0.39025,0.50269,0.49761,-2.0,-2.0,0.675,-2.0,-2.0,0.59344,0.40344,-2.0,-2.0,0.22043,-2.0,-2.0,0.15753,0.28148,-2.0,-2.0,0.32815,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,8,-1,-1,-1,-1,-1,-1,15,16,17,-1,19,-1,21,-1,-1,24,-1,-1,27,28,29,30,-1,-1,33,-1,-1,36,37,-1,-1,40,-1,-1,43,44,-1,-1,47,-1,-1],"r":[2,-1,14,13,12,11,10,9,-1,-1,-1,-1,-1,-1,26,23,18,-1,20,-1,22,-1,-1,25,-1,-1,42,35,32,31,-1,-1,34,-1,-1,39,38,-1,-1,41,-1,-1,46,45,-1,-1,48,-1,-1],"v":[[0.163,0.154,0.17,0.184,0.181,0.149],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.184,0.203,0.22,0.216,0.178],[0.0,0.485,0.026,0.0,0.02,0.469],[0.0,0.864,0.045,0.0,0.036,0.055],[0.0,0.062,0.312,0.0,0.25,0.375],[0.0,0.1,0.5,0.0,0.4,0.0],[0.0,0.167,0.833,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.006,0.307,0.349,0.331,0.006],[0.0,0.0,0.027,0.072,0.892,0.009],[0.0,0.0,0.029,0.0,0.971,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.2,0.0,0.8,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.889,0.0,0.111],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.009,0.448,0.489,0.05,0.005],[0.0,0.016,0.795,0.09,0.09,0.008],[0.0,0.0,0.894,0.0,0.106,0.0],[0.0,0.0,0.989,0.0,0.011,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.231,0.0,0.769,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.111,0.222,0.611,0.0,0.056],[0.0,0.333,0.667,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.917,0.0,0.083],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.02,0.98,0.0,0.0],[0.0,0.0,0.2,0.8,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.989,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0]]},{"f":[17,4,8,7,11,-2,11,18,-2,-2,-2,-2,11,9,-2,17,-2,-2,1,-2,-2,-2,13,1,-2,-2,-2],"t":[0.86039,0.46392,0.13616,0.58374,0.42339,-2.0,0.47911,0.5,-2.0,-2.0,-2.0,-2.0,0.64218,0.9375,-2.0,0.6875,-2.0,-2.0,0.63589,-2.0,-2.0,-2.0,0.91107,0.26945,-2.0,-2.0,-2.0],"l":[1,2,3,4,5,-1,7,8,-1,-1,-1,-1,13,14,-1,16,-1,-1,19,-1,-1,-1,23,24,-1,-1,-1],"r":[22,21,12,11,6,-1,10,9,-1,-1,-1,-1,18,15,-1,17,-1,-1,20,-1,-1,-1,26,25,-1,-1,-1],"v":[[0.165,0.182,0.162,0.176,0.171,0.144],[0.196,0.217,0.19,0.209,0.017,0.171],[0.0,0.269,0.237,0.26,0.021,0.213],[0.0,0.567,0.01,0.0,0.0,0.424],[0.0,0.983,0.017,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.991,0.009,0.0,0.0,0.0],[0.0,0.667,0.333,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.442,0.496,0.04,0.022],[0.0,0.0,0.917,0.0,0.083,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.1,0.0,0.9,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.957,0.0,0.043],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.056,0.0,0.944,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[11,5,14,0,-2,19,-2,-2,-2,19,17,-2,-2,13,17,-2,7,-2,-2,15,-2,12,-2,-2,8,-2,14,16,4,11,-2,-2,-2,-2,13,-2,-2],"t":[0.67255,0.39733,0.54007,0.24322,-2.0,0.57292,-2.0,-2.0,-2.0,0.28125,0.55,-2.0,-2.0,0.77976,0.5625,-2.0,0.61905,-2.0,-2.0,0.63513,-2.0,0.29302,-2.0,-2.0,0.16664,-2.0,0.61818,-0.22062,0.36772,0.7286,-2.0,-2.0,-2.0,-2.0,0.58124,-2.0,-2.0],"l":[1,2,3,4,-1,6,-1,-1,-1,10,11,-1,-1,14,15,-1,17,-1,-1,20,-1,22,-1,-1,25,-1,27,28,29,30,-1,-1,-1,-1,35,-1,-1],"r":[24,9,8,5,-1,7,-1,-1,-1,13,12,-1,-1,19,16,-1,18,-1,-1,21,-1,23,-1,-1,26,-1,34,33,32,31,-1,-1,-1,-1,36,-1,-1],"v":[[0.141,0.16,0.208,0.189,0.154,0.149],[0.214,0.243,0.31,0.0,0.233,0.0],[0.481,0.0,0.016,0.0,0.503,0.0],[0.0,0.0,0.031,0.0,0.969,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.437,0.545,0.0,0.017,0.0],[0.0,0.936,0.064,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.095,0.876,0.0,0.029,0.0],[0.0,0.565,0.391,0.0,0.043,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.9,0.0,0.1,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.974,0.0,0.026,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.4,0.0,0.6,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.553,0.0,0.437],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.016,0.937,0.0,0.047],[0.0,0.0,0.008,0.975,0.0,0.016],[0.0,0.0,0.021,0.938,0.0,0.042],[0.0,0.0,0.022,0.978,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.2,0.0,0.0,0.8],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0]]},{"f":[12,-2,7,5,11,17,19,9,17,-2,-2,-2,-2,-2,6,12,-2,-2,-2,6,18,19,-2,-2,-2,-2,8,-2,-2],"t":[0.07546,-2.0,0.65322,0.49307,0.64218,0.80476,0.625,0.875,0.5625,-2.0,-2.0,-2.0,-2.0,-2.0,0.28876,0.31167,-2.0,-2.0,-2.0,0.15139,0.5,0.3968,-2.0,-2.0,-2.0,-2.0,0.32404,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,8,9,-1,-1,-1,-1,-1,15,16,-1,-1,-1,20,21,22,-1,-1,-1,-1,27,-1,-1],"r":[2,-1,26,19,14,13,12,11,10,-1,-1,-1,-1,-1,18,17,-1,-1,-1,25,24,23,-1,-1,-1,-1,28,-1,-1],"v":[[0.173,0.182,0.136,0.185,0.176,0.147],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.22,0.165,0.224,0.213,0.178],[0.0,0.267,0.198,0.272,0.258,0.005],[0.0,0.004,0.069,0.472,0.448,0.008],[0.0,0.008,0.132,0.0,0.86,0.0],[0.0,0.043,0.739,0.0,0.217,0.0],[0.0,0.053,0.895,0.0,0.053,0.0],[0.0,0.056,0.944,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.983,0.0,0.017],[0.0,0.0,0.0,0.333,0.0,0.667],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.626,0.374,0.0,0.0,0.0],[0.0,0.983,0.017,0.0,0.0,0.0],[0.0,0.333,0.667,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.0,0.989],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0]]},{"f":[5,-2,19,5,6,11,8,6,-2,-2,9,-2,-2,-2,16,-2,7,4,1,-2,-2,-2,-2,9,5,17,-2,-2,11,-2,-2,13,-2,18,-2,-2,16,15,-2,-2,-2],"t":[0.16309,-2.0,0.58932,0.63003,0.27035,0.66761,0.14245,0.15422,-2.0,-2.0,0.89583,-2.0,-2.0,-2.0,-0.98728,-2.0,0.66009,0.35919,0.69084,-2.0,-2.0,-2.0,-2.0,0.5625,0.6959,0.5125,-2.0,-2.0,0.51851,-2.0,-2.0,0.33498,-2.0,0.5,-2.0,-2.0,-0.92237,0.37799,-2.0,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,8,-1,-1,11,-1,-1,-1,15,-1,17,18,19,-1,-1,-1,-1,24,25,26,-1,-1,29,-1,-1,32,-1,34,-1,-1,37,38,-1,-1,-1],"r":[2,-1,36,23,14,13,10,9,-1,-1,12,-1,-1,-1,16,-1,22,21,20,-1,-1,-1,-1,31,28,27,-1,-1,30,-1,-1,33,-1,35,-1,-1,40,39,-1,-1,-1],"v":[[0.179,0.171,0.152,0.176,0.165,0.157],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.208,0.185,0.214,0.201,0.191],[0.0,0.261,0.229,0.268,0.002,0.239],[0.0,0.023,0.285,0.364,0.003,0.325],[0.0,0.037,0.455,0.0,0.005,0.503],[0.0,0.075,0.914,0.0,0.011,0.0],[0.0,0.778,0.222,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.988,0.0,0.012,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.017,0.941,0.0,0.042],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.957,0.0,0.043],[0.0,0.0,0.0,0.974,0.0,0.026],[0.0,0.0,0.0,0.991,0.0,0.009],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.927,0.073,0.0,0.0,0.0],[0.0,0.6,0.4,0.0,0.0,0.0],[0.0,0.167,0.833,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.889,0.111,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.979,0.021,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.989,0.011,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.024,0.0,0.976,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[6,5,-2,2,3,-2,-2,8,6,-2,17,-2,-2,19,2,15,18,-2,-2,-2,-2,7,10,-2,1,-2,-2,-2,1,7,-2,-2,8,-2,-2],"t":[0.30877,0.16309,-2.0,0.21491,0.53125,-2.0,-2.0,0.14245,0.16272,-2.0,0.75481,-2.0,-2.0,0.58333,0.47102,0.70407,0.5,-2.0,-2.0,-2.0,-2.0,0.42016,0.9375,-2.0,0.2494,-2.0,-2.0,-2.0,0.37724,0.47592,-2.0,-2.0,0.15563,-2.0,-2.0],"l":[1,2,-1,4,5,-1,-1,8,9,-1,11,-1,-1,14,15,16,17,-1,-1,-1,-1,22,23,-1,25,-1,-1,-1,29,30,-1,-1,33,-1,-1],"r":[28,3,-1,7,6,-1,-1,13,10,-1,12,-1,-1,21,20,19,18,-1,-1,-1,-1,27,24,-1,26,-1,-1,-1,32,31,-1,-1,34,-1,-1],"v":[[0.179,0.138,0.155,0.197,0.152,0.179],[0.226,0.174,0.192,0.01,0.176,0.22],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.225,0.249,0.013,0.228,0.285],[0.0,0.0,0.0,0.0,0.009,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.316,0.349,0.018,0.316,0.0],[0.0,0.915,0.032,0.0,0.053,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.375,0.0,0.625,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.006,0.514,0.028,0.453,0.0],[0.0,0.01,0.918,0.051,0.02,0.0],[0.0,0.011,0.968,0.0,0.022,0.0],[0.0,0.011,0.989,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.036,0.0,0.964,0.0],[0.0,0.0,0.176,0.0,0.824,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.125,0.0,0.875,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.015,0.902,0.061,0.023],[0.0,0.0,0.2,0.0,0.8,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.975,0.0,0.025],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[17,5,-2,11,17,-2,19,5,-2,6,-2,-2,-2,0,-2,7,1,-2,-2,-2,1,-2,-2],"t":[0.85357,0.18819,-2.0,0.67255,0.5125,-2.0,0.57292,0.35113,-2.0,0.1326,-2.0,-2.0,-2.0,0.15443,-2.0,0.74288,0.36855,-2.0,-2.0,-2.0,0.35889,-2.0,-2.0],"l":[1,2,-1,4,5,-1,7,8,-1,10,-1,-1,-1,14,-1,16,17,-1,-1,-1,21,-1,-1],"r":[20,3,-1,13,6,-1,12,9,-1,11,-1,-1,-1,15,-1,19,18,-1,-1,-1,22,-1,-1],"v":[[0.184,0.174,0.155,0.141,0.173,0.173],[0.22,0.208,0.186,0.167,0.013,0.206],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.267,0.238,0.214,0.017,0.265],[0.0,0.509,0.449,0.0,0.032,0.009],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.009,0.907,0.0,0.065,0.019],[0.0,0.01,0.97,0.0,0.0,0.02],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.01,0.99,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.005,0.449,0.0,0.546],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.011,0.957,0.0,0.033],[0.0,0.0,0.011,0.989,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.01,0.99,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[7,17,0,-2,18,1,9,4,4,-2,-2,-2,6,-2,-2,4,4,-2,-2,-2,11,-2,-2,11,-2,-2,15,-2,10,-2,-2],"t":[0.65748,0.86039,0.11607,-2.0,0.5,0.4136,0.9375,0.17769,0.16979,-2.0,-2.0,-2.0,0.32996,-2.0,-2.0,0.36772,0.20407,-2.0,-2.0,-2.0,0.71981,-2.0,-2.0,0.41418,-2.0,-2.0,-0.96544,-2.0,0.83333,-2.0,-2.0],"l":[1,2,3,-1,5,6,7,8,9,-1,-1,-1,13,-1,-1,16,17,-1,-1,-1,21,-1,-1,24,-1,-1,27,-1,29,-1,-1],"r":[26,23,4,-1,20,15,12,11,10,-1,-1,-1,14,-1,-1,19,18,-1,-1,-1,22,-1,-1,25,-1,-1,28,-1,30,-1,-1],"v":[[0.154,0.168,0.158,0.152,0.19,0.177],[0.186,0.203,0.19,0.184,0.23,0.006],[0.238,0.26,0.238,0.235,0.022,0.007],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.341,0.312,0.309,0.029,0.01],[0.0,0.011,0.539,0.383,0.05,0.017],[0.0,0.009,0.858,0.053,0.08,0.0],[0.0,0.01,0.99,0.0,0.0,0.0],[0.0,0.111,0.889,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.4,0.6,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.015,0.0,0.94,0.0,0.045],[0.0,0.016,0.0,0.984,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.794,0.0,0.206,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.018,0.0,0.982,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.009,0.0,0.0,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.25,0.0,0.0,0.75],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[12,-2,14,1,9,8,6,-2,-2,-2,1,19,-2,-2,12,-2,-2,5,1,-2,-2,-2,2,-2,7,-2,-2],"t":[0.08103,-2.0,0.61818,0.47842,0.85417,0.14596,0.14973,-2.0,-2.0,-2.0,0.35982,0.48958,-2.0,-2.0,0.2587,-2.0,-2.0,0.61954,0.65944,-2.0,-2.0,-2.0,0.1871,-2.0,0.83877,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,-1,-1,11,12,-1,-1,15,-1,-1,18,19,-1,-1,-1,23,-1,25,-1,-1],"r":[2,-1,22,17,10,9,8,-1,-1,-1,14,13,-1,-1,16,-1,-1,21,20,-1,-1,-1,24,-1,26,-1,-1],"v":[[0.185,0.155,0.187,0.16,0.152,0.16],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.191,0.23,0.196,0.187,0.196],[0.0,0.237,0.28,0.244,0.232,0.007],[0.0,0.296,0.365,0.035,0.302,0.003],[0.0,0.454,0.546,0.0,0.0,0.0],[0.0,0.949,0.051,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.027,0.099,0.865,0.009],[0.0,0.0,0.03,0.0,0.97,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.917,0.0,0.083],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.042,0.0,0.938,0.0,0.021],[0.0,0.0,0.0,0.978,0.0,0.022],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.02,0.0,0.0,0.98],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.667,0.0,0.0,0.333],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[5,-2,7,8,5,8,2,-2,-2,-2,4,-2,7,-2,-2,8,1,9,-2,2,-2,17,-2,-2,5,1,15,-2,-2,15,-2,-2,9,-2,11,-2,-2,6,15,-2,-2,19,-2,2,-2,-2,8,-2,-2],"t":[0.16309,-2.0,0.65322,0.14281,0.52296,0.11321,0.28251,-2.0,-2.0,-2.0,0.20618,-2.0,0.4291,-2.0,-2.0,0.27436,0.31443,0.79167,-2.0,0.26789,-2.0,0.74226,-2.0,-2.0,0.4273,0.36317,-0.49025,-2.0,-2.0,-0.53233,-2.0,-2.0,0.89583,-2.0,0.84805,-2.0,-2.0,0.26777,0.11133,-2.0,-2.0,0.46875,-2.0,0.39247,-2.0,-2.0,0.27024,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,-1,-1,11,-1,13,-1,-1,16,17,18,-1,20,-1,22,-1,-1,25,26,27,-1,-1,30,-1,-1,33,-1,35,-1,-1,38,39,-1,-1,42,-1,44,-1,-1,47,-1,-1],"r":[2,-1,46,15,10,9,8,-1,-1,-1,12,-1,14,-1,-1,37,24,19,-1,21,-1,23,-1,-1,32,29,28,-1,-1,31,-1,-1,34,-1,36,-1,-1,41,40,-1,-1,43,-1,45,-1,-1,48,-1,-1],"v":[[0.19,0.163,0.16,0.171,0.154,0.162],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.202,0.198,0.211,0.19,0.2],[0.0,0.249,0.242,0.262,0.235,0.012],[0.0,0.888,0.026,0.0,0.078,0.009],[0.0,0.0,0.167,0.0,0.75,0.083],[0.0,0.0,0.667,0.0,0.0,0.333],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.99,0.01,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.833,0.167,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.327,0.364,0.296,0.013],[0.0,0.0,0.474,0.073,0.432,0.021],[0.0,0.0,0.12,0.0,0.88,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.043,0.0,0.957,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.015,0.0,0.985,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.701,0.12,0.145,0.034],[0.0,0.0,0.132,0.316,0.447,0.105],[0.0,0.0,0.227,0.0,0.773,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.5,0.0,0.5,0.0],[0.0,0.0,0.0,0.75,0.0,0.25],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.975,0.025,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.333,0.667,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.057,0.895,0.048,0.0],[0.0,0.0,0.5,0.0,0.5,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.011,0.989,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.056,0.944,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.0,0.99],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,1.0,0.0,0.0,0.0]]},{"f":[1,1,-2,7,-2,-2,19,9,8,18,13,-2,-2,-2,8,4,-2,-2,-2,2,15,-2,6,-2,-2,13,-2,4,-2,-2,2,15,-2,-2,16,-2,11,9,-2,-2,-2],"t":[0.18314,0.10963,-2.0,0.6601,-2.0,-2.0,0.59375,0.8125,0.13474,0.5,0.76087,-2.0,-2.0,-2.0,0.14596,0.19762,-2.0,-2.0,-2.0,0.25405,-0.98516,-2.0,0.33268,-2.0,-2.0,0.79004,-2.0,0.30694,-2.0,-2.0,0.27657,0.13497,-2.0,-2.0,-0.99949,-2.0,0.45462,0.75,-2.0,-2.0,-2.0],"l":[1,2,-1,4,-1,-1,7,8,9,10,11,-1,-1,-1,15,16,-1,-1,-1,20,21,-1,23,-1,-1,26,-1,28,-1,-1,31,32,-1,-1,35,-1,37,38,-1,-1,-1],"r":[6,3,-1,5,-1,-1,30,19,14,13,12,-1,-1,-1,18,17,-1,-1,-1,25,22,-1,24,-1,-1,27,-1,29,-1,-1,34,33,-1,-1,36,-1,40,39,-1,-1,-1],"v":[[0.181,0.149,0.157,0.189,0.166,0.158],[0.991,0.0,0.0,0.0,0.0,0.009],[1.0,0.0,0.0,0.0,0.0,0.0],[0.944,0.0,0.0,0.0,0.0,0.056],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.182,0.192,0.231,0.203,0.192],[0.0,0.232,0.229,0.293,0.002,0.244],[0.0,0.505,0.495,0.0,0.0,0.0],[0.0,0.989,0.011,0.0,0.0,0.0],[0.0,0.833,0.167,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.022,0.978,0.0,0.0,0.0],[0.0,0.4,0.6,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.005,0.541,0.005,0.45],[0.0,0.0,0.0,0.02,0.0,0.98],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.167,0.0,0.833],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.008,0.983,0.008,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.5,0.0,0.5,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.055,0.0,0.945,0.0],[0.0,0.0,0.333,0.0,0.667,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.02,0.0,0.98,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.2,0.0,0.8,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[7,11,16,17,7,11,-2,-2,-2,9,18,-2,-2,2,-2,5,-2,16,-2,-2,3,-2,-2,2,-2,1,-2,-2,3,6,6,-2,9,-2,-2,0,-2,-2,-2],"t":[0.59656,0.67255,0.60905,0.5125,0.37845,0.46499,-2.0,-2.0,-2.0,0.83333,0.5,-2.0,-2.0,0.26789,-2.0,0.41896,-2.0,-0.76178,-2.0,-2.0,0.6875,-2.0,-2.0,0.21101,-2.0,0.36158,-2.0,-2.0,0.53125,0.32478,0.2272,-2.0,0.89583,-2.0,-2.0,0.12902,-2.0,-2.0,-2.0],"l":[1,2,3,4,5,6,-1,-1,-1,10,11,-1,-1,14,-1,16,-1,18,-1,-1,21,-1,-1,24,-1,26,-1,-1,29,30,31,-1,33,-1,-1,36,-1,-1,-1],"r":[28,23,20,9,8,7,-1,-1,-1,13,12,-1,-1,15,-1,17,-1,19,-1,-1,22,-1,-1,25,-1,27,-1,-1,38,35,32,-1,34,-1,-1,37,-1,-1,-1],"v":[[0.162,0.155,0.192,0.163,0.149,0.179],[0.197,0.19,0.232,0.197,0.178,0.006],[0.249,0.239,0.288,0.0,0.224,0.0],[0.0,0.325,0.391,0.0,0.285,0.0],[0.0,0.979,0.021,0.0,0.0,0.0],[0.0,0.714,0.286,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.015,0.566,0.0,0.42,0.0],[0.0,0.026,0.974,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.034,0.0,0.966,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.25,0.0,0.75,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.944,0.0,0.0,0.0,0.056,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.019,0.953,0.0,0.028],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.019,0.981,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.009,0.009,0.018,0.965],[0.0,0.0,0.009,0.009,0.0,0.982],[0.0,0.0,0.009,0.0,0.0,0.991],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.167,0.0,0.0,0.833],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.5,0.0,0.5],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[1,15,-2,-2,6,15,-2,9,5,6,-2,-2,6,1,-2,-2,-2,13,3,-2,11,16,-2,-2,-2,20,-2,-2,4,17,-2,-2,-2],"t":[0.14291,-0.64192,-2.0,-2.0,0.30877,-0.96475,-2.0,0.85417,0.62942,0.13381,-2.0,-2.0,0.18494,0.30809,-2.0,-2.0,-2.0,0.8004,0.40625,-2.0,0.7323,-0.6205,-2.0,-2.0,-2.0,0.875,-2.0,-2.0,0.38042,0.41548,-2.0,-2.0,-2.0],"l":[1,2,-1,-1,5,6,-1,8,9,10,-1,-1,13,14,-1,-1,-1,18,19,-1,21,22,-1,-1,-1,26,-1,-1,29,30,-1,-1,-1],"r":[4,3,-1,-1,28,7,-1,17,12,11,-1,-1,16,15,-1,-1,-1,25,20,-1,24,23,-1,-1,-1,27,-1,-1,32,31,-1,-1,-1],"v":[[0.181,0.171,0.157,0.181,0.177,0.133],[0.991,0.0,0.0,0.0,0.0,0.009],[0.0,0.0,0.0,0.0,0.0,1.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.209,0.192,0.221,0.217,0.161],[0.0,0.267,0.244,0.017,0.269,0.202],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.334,0.307,0.022,0.337,0.0],[0.0,0.529,0.471,0.0,0.0,0.0],[0.0,0.049,0.951,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.846,0.154,0.0,0.0,0.0],[0.0,0.99,0.01,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.025,0.059,0.916,0.0],[0.0,0.0,0.143,0.5,0.357,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.2,0.7,0.1,0.0],[0.0,0.0,0.667,0.0,0.333,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.964,0.027,0.009],[0.0,0.0,0.0,0.991,0.0,0.009],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[11,18,12,-2,9,1,0,-2,-2,2,-2,-2,11,10,-2,-2,-2,-2,14,20,-2,-2,-2],"t":[0.67255,0.5,0.08596,-2.0,0.85417,0.41532,0.13994,-2.0,-2.0,0.26679,-2.0,-2.0,0.62303,0.89583,-2.0,-2.0,-2.0,-2.0,0.61796,0.875,-2.0,-2.0,-2.0],"l":[1,2,3,-1,5,6,7,-1,-1,10,-1,-1,13,14,-1,-1,-1,-1,19,20,-1,-1,-1],"r":[18,17,4,-1,12,9,8,-1,-1,11,-1,-1,16,15,-1,-1,-1,-1,22,21,-1,-1,-1],"v":[[0.146,0.193,0.177,0.166,0.17,0.147],[0.211,0.28,0.257,0.0,0.246,0.005],[0.288,0.019,0.351,0.0,0.335,0.006],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.026,0.493,0.0,0.471,0.009],[0.0,0.051,0.941,0.0,0.0,0.008],[0.0,0.026,0.974,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.75,0.0,0.0,0.0,0.25],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.009,0.0,0.982,0.009],[0.0,0.0,0.0,0.0,0.991,0.009],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.536,0.0,0.464],[0.0,0.0,0.0,0.963,0.0,0.037],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[6,4,-2,14,8,3,-2,-2,-2,-2,12,-2,9,8,-2,-2,3,8,11,16,-2,-2,1,-2,-2,14,-2,-2,15,-2,13,9,-2,-2,-2],"t":[0.14323,0.22707,-2.0,0.33626,0.1606,0.375,-2.0,-2.0,-2.0,-2.0,0.0923,-2.0,0.85417,0.12385,-2.0,-2.0,0.71875,0.26621,0.64218,0.20119,-2.0,-2.0,0.58784,-2.0,-2.0,0.76871,-2.0,-2.0,0.37799,-2.0,0.91107,0.95833,-2.0,-2.0,-2.0],"l":[1,2,-1,4,5,6,-1,-1,-1,-1,11,-1,13,14,-1,-1,17,18,19,20,-1,-1,23,-1,-1,26,-1,-1,29,-1,31,32,-1,-1,-1],"r":[10,3,-1,9,8,7,-1,-1,-1,-1,12,-1,16,15,-1,-1,28,25,22,21,-1,-1,24,-1,-1,27,-1,-1,30,-1,34,33,-1,-1,-1],"v":[[0.149,0.174,0.187,0.174,0.177,0.138],[0.0,0.574,0.005,0.0,0.016,0.404],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.012,0.012,0.0,0.037,0.938],[0.0,0.2,0.2,0.0,0.6,0.0],[0.0,0.5,0.5,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.212,0.005,0.264,0.248,0.246,0.025],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.006,0.335,0.315,0.312,0.032],[0.0,0.017,0.983,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.013,0.472,0.468,0.047],[0.0,0.0,0.014,0.786,0.121,0.079],[0.0,0.0,0.026,0.256,0.436,0.282],[0.0,0.0,0.056,0.0,0.944,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.476,0.0,0.524],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.01,0.99,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.011,0.0,0.989,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.024,0.0,0.976,0.0],[0.0,0.0,0.333,0.0,0.667,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0]]},{"f":[15,1,12,-2,11,-2,-2,-2,9,14,13,4,6,-2,-2,-2,18,-2,-2,-2,1,17,6,-2,-2,-2,6,19,-2,-2,-2],"t":[-0.92442,0.58536,0.22747,-2.0,0.64546,-2.0,-2.0,-2.0,0.85417,0.59419,0.78095,0.3172,0.15139,-2.0,-2.0,-2.0,0.5,-2.0,-2.0,-2.0,0.36317,0.63571,0.22218,-2.0,-2.0,-2.0,0.28876,0.39583,-2.0,-2.0,-2.0],"l":[1,2,3,-1,5,-1,-1,-1,9,10,11,12,13,-1,-1,-1,17,-1,-1,-1,21,22,23,-1,-1,-1,27,28,-1,-1,-1],"r":[8,7,4,-1,6,-1,-1,-1,20,19,16,15,14,-1,-1,-1,18,-1,-1,-1,26,25,24,-1,-1,-1,30,29,-1,-1,-1],"v":[[0.16,0.165,0.155,0.165,0.17,0.185],[0.0,0.0,0.0,0.056,0.024,0.92],[0.0,0.0,0.0,0.35,0.15,0.5],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.7,0.3,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.2,0.206,0.194,0.192,0.206,0.004],[0.309,0.357,0.333,0.0,0.0,0.0],[0.0,0.517,0.483,0.0,0.0,0.0],[0.0,0.96,0.04,0.0,0.0,0.0],[0.0,0.98,0.02,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.079,0.921,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.051,0.0,0.005,0.451,0.484,0.009],[0.095,0.0,0.009,0.0,0.897,0.0],[0.917,0.0,0.083,0.0,0.0,0.0],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.98,0.0,0.02],[0.0,0.0,0.0,0.333,0.0,0.667],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[19,1,-2,7,8,17,-2,-2,11,-2,7,-2,0,-2,-2,5,12,-2,2,-2,-2,-2,11,19,2,-2,-2,-2,-2],"t":[0.55208,0.13414,-2.0,0.6005,0.14463,0.575,-2.0,-2.0,0.65791,-2.0,0.54411,-2.0,0.1614,-2.0,-2.0,0.44202,0.24521,-2.0,0.15566,-2.0,-2.0,-2.0,0.74812,0.61458,0.3657,-2.0,-2.0,-2.0,-2.0],"l":[1,2,-1,4,5,6,-1,-1,9,-1,11,-1,13,-1,-1,16,17,-1,19,-1,-1,-1,23,24,25,-1,-1,-1,-1],"r":[22,3,-1,15,8,7,-1,-1,10,-1,12,-1,14,-1,-1,21,18,-1,20,-1,-1,-1,28,27,26,-1,-1,-1,-1],"v":[[0.173,0.171,0.211,0.119,0.173,0.154],[0.21,0.208,0.254,0.141,0.0,0.187],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.263,0.322,0.178,0.0,0.237],[0.0,0.344,0.42,0.229,0.0,0.006],[0.0,0.982,0.018,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.637,0.353,0.0,0.01],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.973,0.0,0.027],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.846,0.0,0.154],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.01,0.0,0.99],[0.0,0.0,0.0,0.071,0.0,0.929],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.333,0.0,0.667],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.009,0.018,0.973,0.0],[0.0,0.0,0.009,0.0,0.991,0.0],[0.0,0.0,0.167,0.0,0.833,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[1,-2,7,17,18,9,6,-2,-2,6,15,-2,-2,-2,5,7,-2,-2,-2,9,-2,10,-2,-2,-2],"t":[0.13414,-2.0,0.65748,0.86039,0.5,0.875,0.13214,-2.0,-2.0,0.30155,-0.53523,-2.0,-2.0,-2.0,0.5165,0.56498,-2.0,-2.0,-2.0,0.97917,-2.0,0.95833,-2.0,-2.0,-2.0],"l":[1,-1,3,4,5,6,7,-1,-1,10,11,-1,-1,-1,15,16,-1,-1,-1,20,-1,22,-1,-1,-1],"r":[2,-1,24,19,14,9,8,-1,-1,13,12,-1,-1,-1,18,17,-1,-1,-1,21,-1,23,-1,-1,-1],"v":[[0.174,0.158,0.173,0.177,0.173,0.144],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.192,0.209,0.215,0.209,0.175],[0.0,0.231,0.252,0.259,0.252,0.007],[0.0,0.301,0.325,0.337,0.027,0.009],[0.0,0.02,0.545,0.374,0.045,0.015],[0.0,0.036,0.964,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.86,0.105,0.035],[0.0,0.0,0.0,0.0,0.75,0.25],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.716,0.0,0.284,0.0,0.0],[0.0,0.026,0.0,0.974,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.25,0.0,0.75,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0]]},{"f":[6,7,19,-2,-2,-2,1,-2,9,-2,17,1,1,7,-2,-2,17,-2,-2,-2,2,-2,-2],"t":[0.14811,0.68135,0.52083,-2.0,-2.0,-2.0,0.16725,-2.0,0.8125,-2.0,0.85357,0.63589,0.38145,0.45889,-2.0,-2.0,0.43929,-2.0,-2.0,-2.0,0.42721,-2.0,-2.0],"l":[1,2,3,-1,-1,-1,7,-1,9,-1,11,12,13,14,-1,-1,17,-1,-1,-1,21,-1,-1],"r":[6,5,4,-1,-1,-1,8,-1,10,-1,20,19,16,15,-1,-1,18,-1,-1,-1,22,-1,-1],"v":[[0.187,0.182,0.144,0.152,0.165,0.17],[0.0,0.551,0.0,0.0,0.019,0.43],[0.0,0.966,0.0,0.0,0.034,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.278,0.002,0.215,0.226,0.236,0.042],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.003,0.297,0.314,0.327,0.059],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.005,0.005,0.444,0.463,0.083],[0.0,0.008,0.008,0.797,0.034,0.153],[0.0,0.01,0.01,0.94,0.04,0.0],[0.0,0.0,0.2,0.0,0.8,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.011,0.0,0.989,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.02,0.98,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]},{"f":[11,1,-2,4,8,-2,-2,17,9,16,-2,-2,-2,11,-2,-2,12,8,-2,-2,-2],"t":[0.67255,0.18233,-2.0,0.22871,0.15987,-2.0,-2.0,0.80476,0.97917,-0.37891,-2.0,-2.0,-2.0,0.41418,-2.0,-2.0,0.30482,0.32055,-2.0,-2.0,-2.0],"l":[1,2,-1,4,5,-1,-1,8,9,10,-1,-1,-1,14,-1,-1,17,18,-1,-1,-1],"r":[16,3,-1,7,6,-1,-1,13,12,11,-1,-1,-1,15,-1,-1,20,19,-1,-1,-1],"v":[[0.165,0.166,0.181,0.154,0.165,0.17],[0.242,0.244,0.265,0.0,0.242,0.007],[1.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.322,0.35,0.0,0.319,0.009],[0.0,0.814,0.186,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.457,0.0,0.528,0.015],[0.0,0.0,0.927,0.0,0.042,0.031],[0.0,0.0,0.967,0.0,0.0,0.033],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.01,0.0,0.99,0.0],[0.0,0.0,1.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,0.483,0.0,0.517],[0.0,0.0,0.0,0.028,0.0,0.972],[0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0]]}]};
+let P=null,img=null,H=[],drag=-1,ncol=30,gsY=0,gsM=0,lastRead=null,V=null;
+const cv=$("ocrCanvas"),ctx=cv.getContext("2d");
+function gsList(){const days=prevDays();const ld=days[days.length-1];let y=ld.getFullYear(),m=ld.getMonth()+1;if(ld.getDate()>15){m++;if(m>12){m=1;y++}}
+ const out=[];for(let k=-1;k<=1;k++){let mm=m+k,yy=y;if(mm<1){mm+=12;yy--}if(mm>12){mm-=12;yy++}out.push({y:yy,m:mm})}return {list:out,def:1}}
+function fillGs(){const {list,def}=gsList();const s=$("ocrGs");s.innerHTML=list.map((g,i)=>"<option value='"+g.y+"-"+g.m+"'"+(i===def?" selected":"")+">"+g.y+"年"+g.m+"月度（"+(g.m===1?12:g.m-1)+"/16〜"+g.m+"/15）</option>").join("");setGs()}
+let moved=false;
+function autoFit(){const c=SHIFT_OCR.autoDetect(P,ncol);moved=false;
+ if(c){H=c.map(p=>[Math.min(P.G.w-1,Math.max(0,p[0])),Math.min(P.G.h-1,Math.max(0,p[1]))]);lastRead=null;zoomTable();
+  $("ocrMsg").innerHTML="<span class='ok'>表の位置を自動で合わせました。</span>赤い枠が「1行目〜8の行」「16日〜15日」に合っているか確かめて、ずれていれば丸をドラッグして直してから「読み取る」を押してください。"}
+ else{$("ocrMsg").innerHTML="<span class='ng'>表の位置を自動で見つけられませんでした。</span>4つの丸を表の角に合わせてください（下の説明を見てください）。";draw()}}
+function setGs(){const [y,m]=$("ocrGs").value.split("-").map(Number);gsY=y;gsM=m;const s=new Date(y,m-2,16),e=new Date(y,m-1,15);ncol=Math.round((e-s)/86400000)+1;$("ocrNcol").textContent=ncol;draw()}
+$("ocrFile").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+ $("ocrPanel").classList.remove("hidden");$("ocrMsg").textContent="写真を準備しています…";lastRead=null;
+ try{img=await createImageBitmap(f,{imageOrientation:"from-image"})}catch(err){img=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=URL.createObjectURL(f)})}
+ await new Promise(r=>setTimeout(r,30));P=SHIFT_OCR.prepare(img);const w=P.G.w,h=P.G.h;
+ H=[[w*0.08,h*0.3],[w*0.92,h*0.3],[w*0.92,h*0.55],[w*0.08,h*0.55]];
+ V={x:0,y:0,w,h};setView();fillGs();autoFit();
+ $("ocrPanel").scrollIntoView({behavior:"smooth",block:"start"})});
+function setView(){const sc=Math.min(1,1400/V.w);cv.width=Math.round(V.w*sc);cv.height=Math.round(V.h*sc)}
+function zoomTable(){const xs=H.map(p=>p[0]),ys=H.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const mx=(x1-x0)*0.08+20,my=(y1-y0)*0.25+20;V={x:Math.max(0,x0-mx),y:Math.max(0,y0-my)};V.w=Math.min(P.G.w,x1+mx)-V.x;V.h=Math.min(P.G.h,y1+my)-V.y;setView();draw()}
+const K=()=>cv.width/V.w; // G座標 → キャンバス座標
+function hom(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+ const n=8,M=A.map((r,i)=>r.concat([b[i]]));for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+ const h=M.map((r,i)=>r[n]/r[i]);h.push(1);return (x,y)=>{const z=h[6]*x+h[7]*y+1;return [(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]}}
+const ROWN=["1","2","3","4","5","","6","","7","8"];
+function draw(){if(!img)return;const k=K(),gs=img.width/P.G.w;ctx.drawImage(img,V.x*gs,V.y*gs,V.w*gs,V.h*gs,0,0,cv.width,cv.height);const T0=hom([[0,0],[ncol,0],[ncol,10],[0,10]],H);const T=(x,y)=>{const q=T0(x,y);return [(q[0]-V.x)*k,(q[1]-V.y)*k]};
+ const lw=Math.max(1.5,cv.width/700);ctx.lineWidth=lw;
+ for(let i=0;i<=10;i++){ctx.strokeStyle=(i===0||i===10)?"rgba(220,30,30,.95)":"rgba(220,30,30,.45)";ctx.beginPath();const a=T(0,i),b=T(ncol,i);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+ for(let j=0;j<=ncol;j++){ctx.strokeStyle=(j===0||j===ncol)?"rgba(220,30,30,.95)":"rgba(220,30,30,.35)";ctx.beginPath();const a=T(j,0),b=T(j,10);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+ const fs=Math.max(12,cv.width/70);ctx.font="bold "+fs+"px sans-serif";ctx.fillStyle="rgba(220,30,30,.9)";ctx.textAlign="right";ctx.textBaseline="middle";
+ for(let i=0;i<10;i++)if(ROWN[i]){const p=T(-0.15,i+0.5);ctx.fillText(ROWN[i],p[0],p[1])}
+ if(lastRead){ctx.textAlign="center";ctx.font="bold "+(fs*0.9)+"px sans-serif";for(let r=0;r<10;r++)for(let j=0;j<ncol;j++){const v=lastRead[r][j];if(v===null||v==="")continue;const p=T(j+0.75,r+0.3);ctx.fillStyle="rgba(0,90,200,.95)";ctx.fillText(v,p[0],p[1])}}
+ const R=Math.max(14,cv.width/55);H.forEach((g0,i)=>{const p=[(g0[0]-V.x)*k,(g0[1]-V.y)*k];ctx.beginPath();ctx.arc(p[0],p[1],R,0,7);ctx.fillStyle=i===drag?"rgba(255,160,0,.35)":"rgba(255,255,255,.25)";ctx.fill();ctx.lineWidth=lw*1.5;ctx.strokeStyle="rgba(255,120,0,.95)";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(p[0]-R*0.5,p[1]);ctx.lineTo(p[0]+R*0.5,p[1]);ctx.moveTo(p[0],p[1]-R*0.5);ctx.lineTo(p[0],p[1]+R*0.5);ctx.stroke()});
+ if(drag>=0)loupe(H[drag])}
+function loupe(g0){const k=K();const p=[(g0[0]-V.x)*k,(g0[1]-V.y)*k];const Z=4/Math.max(1,k*1.2),r=Math.max(60,cv.width/10);const lx=p[0]<cv.width/2?cv.width-r*1.1:r*1.1,ly=r*1.1;const gs=img.width/P.G.w;
+ ctx.save();ctx.beginPath();ctx.arc(lx,ly,r,0,7);ctx.clip();ctx.fillStyle="#fff";ctx.fillRect(lx-r,ly-r,2*r,2*r);
+ const sr=r/(k*Z);ctx.drawImage(img,(g0[0]-sr)*gs,(g0[1]-sr)*gs,2*sr*gs,2*sr*gs,lx-r,ly-r,2*r,2*r);
+ ctx.strokeStyle="rgba(255,90,0,1)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(lx-12,ly);ctx.lineTo(lx+12,ly);ctx.moveTo(lx,ly-12);ctx.lineTo(lx,ly+12);ctx.stroke();ctx.restore();
+ ctx.beginPath();ctx.arc(lx,ly,r,0,7);ctx.strokeStyle="rgba(255,120,0,.9)";ctx.lineWidth=3;ctx.stroke()}
+function pos(e){const b=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return [V.x+(t.clientX-b.left)/b.width*V.w,V.y+(t.clientY-b.top)/b.height*V.h]}
+let off=[0,0];
+function down(e){if(!img)return;const p=pos(e);const R=Math.max(14,cv.width/55)*2.2/K();let bi=-1,bd=1e18;H.forEach((h,i)=>{const d=(h[0]-p[0])**2+(h[1]-p[1])**2;if(d<bd){bd=d;bi=i}});
+ if(bd<R*R){drag=bi;off=[H[bi][0]-p[0],H[bi][1]-p[1]];e.preventDefault();draw()}}
+function move(e){if(drag<0)return;moved=true;const p=pos(e);H[drag]=[Math.min(P.G.w-1,Math.max(0,p[0]+off[0])),Math.min(P.G.h-1,Math.max(0,p[1]+off[1]))];lastRead=null;e.preventDefault();draw()}
+function up(){if(drag<0)return;H[drag]=SHIFT_OCR.snap(P,H[drag],Math.round(Math.max(6,10/K())));drag=-1;draw()}
+cv.addEventListener("mousedown",down);window.addEventListener("mousemove",move);window.addEventListener("mouseup",up);
+cv.addEventListener("touchstart",down,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",up);
+$("ocrZoom").addEventListener("click",()=>{if(P)zoomTable()});$("ocrAll").addEventListener("click",()=>{if(P){V={x:0,y:0,w:P.G.w,h:P.G.h};setView();draw()}});
+$("ocrGs").addEventListener("change",()=>{lastRead=null;setGs();if(P&&!moved)autoFit()});
+$("ocrAuto").addEventListener("click",()=>{if(P){V={x:0,y:0,w:P.G.w,h:P.G.h};setView();autoFit()}});
+$("ocrCancel").addEventListener("click",()=>{$("ocrPanel").classList.add("hidden");img=null;P=null});
+$("ocrRun").addEventListener("click",async()=>{if(!P)return;$("ocrMsg").textContent="読み取っています…";await new Promise(r=>setTimeout(r,30));
+ try{const out=SHIFT_OCR.read(P,H,ncol,FOREST,[0,1,2,3,4,8]);const res=out.res;
+  for(let j=0;j<ncol;j++)if(res[8][j]==="Ⓑ")res[8][j]="Ⓐ"; // 7はまかない当番をしないので、丸は朝食＋日勤
+  lastRead=res;draw();
+  const s=new Date(gsY,gsM-2,16);const days=prevDays();let n=0,miss=0;const map=[[0,0],[1,1],[2,2],[3,3],[4,4],[8,6]];
+  days.forEach(d=>{const j=Math.round((d-s)/86400000);if(j<0||j>=ncol){miss++;return}
+   map.forEach(([r,p])=>{let v=res[r][j];if(v==="×")v="／";const k=p+":"+key(d);if(v)st.prev[k]=v;else delete st.prev[k];n++})});
+  save();renderPrev();
+  $("ocrMsg").innerHTML="<span class='ok'>読み取りました。</span>写真の上の青い文字が読み取った結果です。②の表で確かめて、違うマスはボタンで直してください。"+(miss?"<br><span class='ng'>この写真に入っていない日が"+miss+"日ありました（月度の選択を確かめてください）。</span>":"");
+  $("photoStatus").innerHTML="<span class='ok'>写真から読み取りました。</span>違うマスはボタンで直してください。"}
+ catch(err){$("ocrMsg").innerHTML="<span class='ng'>読み取れませんでした（"+escapeHtml(err.message||String(err))+"）。</span>"}});
+})();
+
 // ---------- solver (Web Worker) ----------
 const workerSrc=`
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
@@ -338,23 +689,26 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
  function score(S){let s=0,t=0;
   for(let i=0;i<D;i++){let regs=0;for(let k=0;k<5;k++)regs+=S[k][i];const b=regs+(S[5][i]&&c.b7[i]?1:0)+c.xB[i];const w=wd[i];
    const one2=S[0][i]+S[1][i];
-   if(w<3){if(one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
+   if(w<3){if(c.busy12&&c.busy[i]?one2<1:one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
    if(w>=4)for(let k=0;k<5;k++)if(!S[k][i]&&!hopeOff[k][i])s+=(k>=2&&(c.gone7[i]||c.lock7[i]))?600:1000;
-   if(S[3][i]+S[4][i]<1)s+=(w>=4?1000:500);if(b<c.minB)s+=1000*(c.minB-b)}
+   if(S[3][i]+S[4][i]<1)s+=(w>=4?1000:500);if(b<c.minB)s+=1000*(c.minB-b);
+   if(c.busyCap>=0&&c.busy[i]){const off=5-regs+(!c.gone7[i]&&!c.lock7[i]&&!S[5][i]?1:0);if(off>c.busyCap)s+=1000*(off-c.busyCap)}}
   for(let k=0;k<P;k++){const row=S[k];let n=0;for(let i=0;i<D;i++)if(!row[i]&&!(k===5&&(c.gone7[i]||c.lock7[i])))n++;
    if(k<5){if(n!==c.offReg[k])s+=1000*Math.abs(n-c.offReg[k])}else{if(n<c.off7min)s+=1000*(c.off7min-n);if(n>c.off7max)s+=1000*(n-c.off7max)}
-   for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000}
+   for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000;if(c.busy[i]&&!row[i]&&!hopeOff[k][i])t+=200}
    const pr=c.carry[k];
    let i=0;while(i<D){if(!row[i]){let j=i;while(j<D&&!row[j])j++;let L=j-i;const leftWork=i===0?pr.prevRun>0:true;if(i===0)L+=pr.prevOff;
-     if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2);i=j}else i++}
-   if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1)t+=300}}
+     let bz=false;for(let q=i;q<j;q++)if(c.busy[q]&&!hopeOff[k][q])bz=true;
+     if(bz){if(L>=2)t+=400*(L-1)}else{if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2)}i=j}else i++}
+   if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1&&!c.busy.slice(a-9,a+1).some(Boolean))t+=300}}
    let run=row[0]?pr.prevRun:0;const L2=lim(k);
-   for(let i=0;i<D;i++){run=row[i]?run+1:0;if(run>L2)s+=2000;if(k>=2&&run>L2-1)t+=300}}
+   {let i=0;const pre=row[0]?pr.prevRun:0;while(i<D){if(row[i]){let j=i,bz=false;while(j<D&&row[j]){if(c.busy[j])bz=true;j++}const len=j-i+(i===0?pre:0);
+     const lm=bz?(k<2?c.busyRun12:c.busyRun35):L2;if(len>lm)s+=2000*(len-lm);else if(k>=2&&!bz&&len>lm-1)t+=300*(len-lm+1);i=j}else i++}}}
   return s+t*SW}
  function makanai(S,allowShort){
   const rot=new Array(D).fill(-1);let ptr=c.rotNext;
-  for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
-  const nR=rot.filter(x=>x>=0).length;
+  if(!c.bfMk)for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
+  const nR=c.Rd.filter(Boolean).length;
   const cap=Math.ceil(D/5)+(nR?2:0);const rid=[];
   for(let k=0;k<5;k++){const ids=[];let r=-1;
    for(let i=0;i<D;i++){if(S[k][i]&&(i===0||!S[k][i-1]))r++;ids.push(S[k][i]?r:-1)}rid.push(ids)}
@@ -362,8 +716,14 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
   for(let k=0;k<5;k++){last.push(c.carry[k].mkAgo==null?-99:-c.carry[k].mkAgo);if(c.carry[k].prevRun>0&&S[k][0])rc[k+":0"]=c.carry[k].runMk}
   let nodes=0;
   function go(i){if(i===D)return true;if(++nodes>200000)return false;
-   if(rot[i]>=0&&c.bfMk){const k=rot[i];const kk=k+":"+rid[k][i];mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;
-    if(go(i+1))return true;cnt[k]--;last[k]=ol;rc[kk]--;mk[i]=-1;return false}
+   if(c.Rd[i]&&c.bfMk){ // 正社員の朝食番（Ⓐ＝まかない込み）：順番どおりを優先しつつ、まかないの間隔ルールも守る
+    const op=ptr;
+    for(let t=0;t<5;t++){const k=(op+t)%5;if(!S[k][i])continue;const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;
+     const kk=k+":"+rid[k][i];if((rc[kk]||0)>=2)continue;
+     rot[i]=k;ptr=(k+1)%5;mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;if(sh)short[k]++;
+     if(go(i+1))return true;
+     cnt[k]--;last[k]=ol;rc[kk]--;if(sh)short[k]--;mk[i]=-1;rot[i]=-1;ptr=op}
+    return false}
    const w=[];for(let k=0;k<5;k++)if(S[k][i]&&k!==rot[i])w.push(k);
    w.sort((a,b)=>cnt[a]-cnt[b]||last[a]-last[b]);
    for(const k of w){const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;if(cnt[k]>=cap)continue;
@@ -403,7 +763,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
  const gone7=days.map(gone7At),gone8=days.map(gone8At);
  for(let i=0;i<D;i++){if(gone7[i]){hope[6][i]=false;force[6][i]=false}if(gone8[i]){hope[7][i]=false;force[7][i]=false}}
  // breakfast holder per day: "6","7","8","R"(regular rotation)
- const holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
+ const b8d=[],holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
  const cw=parseInt(st.coverWd,10);
  for(let i=0;i<D;i++){const w=wd[i],p7=!gone7[i],p8=!gone8[i];let h=null,m="A";
   const role7=p7&&!p8; // 7 takes 8's place
@@ -411,13 +771,15 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   else{if(p8){if(!hope[7][i]){h="8";m=gone7[i]?st.mode8:"A"}}else if(p7){if(!hope[6][i]){h="7";m=st.mode7}}}
   let coverOff=null;
   if((h==="7"||h==="8")&&m==="Ⓐ"&&w===cw){coverOff=h;h=(st.coverBy==="6"&&!hope[5][i])?"6":"R";m="A"}
+  const b8=coverOff==="8"&&h==="R"; // 8 works day shift while a regular does breakfast
   if(!h){ // fallback
    if(p7&&!hope[6][i]&&!role7){h="7";m="A"}else h="R"}
   holder.push(h);mode.push(m);Rd.push(h==="R");
-  xB.push(h==="8"&&m==="Ⓐ"?1:0);
+  xB.push((h==="8"&&m==="Ⓐ")||b8?1:0);b8d.push(b8);
   // member 7
   const f=(h==="7"&&!role7);fixA7.push(f);
-  const lk=role7;lock7.push(lk);on7.push(lk&&h==="7");
+  const c7=coverOff==="7"&&h==="R"; // 7 works day shift while a regular does breakfast
+  const lk=role7;lock7.push(lk);on7.push(lk&&(h==="7"||c7));
   sym7.push(h==="7"?m:"B");b7.push(h==="7"?m==="Ⓐ":true);
  }
  // carry-over
@@ -430,7 +792,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
   const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
  const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
- return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+ return {days,cfg:{D,wd,busy:days.map(isBusy),busy12:!!st.busy12,busyCap:st.busyCapOn?(st.busyCap==null?2:st.busyCap):-1,busyRun12:st.busyRun12||st.run12,busyRun35:st.busyRun35||st.run35,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
 
 function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
  $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
@@ -449,19 +811,21 @@ function assemble(days,cfg,best,bfIssue){const D=days.length;const S=best.S,mk=b
  for(let k=0;k<5;k++)rows.push(days.map((d,i)=>S[k][i]?(rot[i]===k?(cfg.bfMk?"Ⓐ":"A"):mk[i]===k?"Ⓑ":"B"):(cfg.hope[k][i]?"×":"／")));
  const r6=days.map((d,i)=>cfg.hope[5][i]?"×":(cfg.holder[i]==="6"||cfg.force[5][i]?"A":""));
  const r7=days.map((d,i)=>cfg.gone7[i]?"":cfg.hope[6][i]?"×":S[5][i]?cfg.sym7[i]:"／");
- const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.force[7][i]?"A":"／");
+ const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.b8d[i]?"B":cfg.force[7][i]?"A":"／");
  const all=[rows[0],rows[1],rows[2],rows[3],rows[4],r6,r7,r8];
  return {days,cfg,all,best,bfIssue}}
 
 function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;const out=[];const work=x=>x==="B"||x==="Ⓑ"||x==="A"||x==="Ⓐ";
  const add=(ok,txt)=>out.push({ok,txt});
- let v12=[],vfss=[],v45=[],vB=[],vBf=[];
+ let v12=[],vfss=[],v45=[],vB=[],vBf=[],vCap=[];
  for(let i=0;i<D;i++){const w=cfg.wd[i];const a=work(all[0][i]),b=work(all[1][i]);
-  if(w<3&&(a+b)!==1)v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
-  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ")nb++;if(nb<cfg.minB)vB.push(i);
-  let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i)}
+  if(w<3&&(cfg.busy12&&cfg.busy[i]?(a+b)<1:(a+b)!==1))v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
+  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ"||all[7][i]==="B")nb++;if(nb<cfg.minB)vB.push(i);
+  let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i);
+  if(cfg.busyCap>=0&&cfg.busy[i]){let off=0;[0,1,2,3,4].forEach(p=>{if(!work(all[p][i]))off++});if(!cfg.gone7[i]&&!cfg.lock7[i]&&(all[6][i]==="／"||all[6][i]==="×"))off++;if(off>cfg.busyCap)vCap.push(i)}}
  const ds=arr=>arr.map(i=>md(days[i])).join("・");
- add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(v12.length?"（守れない日："+ds(v12)+"）":""));
+ add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(cfg.busy12&&cfg.busy.some(Boolean)?"（繁忙期は2人とも可）":"")+(v12.length?"（守れない日："+ds(v12)+"）":""));
+ if(cfg.busyCap>=0&&cfg.busy.some(Boolean))add(!vCap.length,"繁忙期に休む日勤の人は1日"+cfg.busyCap+"人まで"+(vCap.length?"（守れない日："+ds(vCap)+"）":""));
  add(!vfss.length,"金土日は1〜5全員出勤（希望休を除く。7がいない日は3〜5が休む場合あり）"+(vfss.length?"（守れない日："+ds(vfss)+"）":""));
  const v45we=v45.filter(i=>cfg.wd[i]>=4),v45wd=v45.filter(i=>cfg.wd[i]<4);
  const we35=[];for(let i=0;i<D;i++)if(cfg.wd[i]>=4&&(cfg.gone7[i]||cfg.lock7[i]))[2,3,4].forEach(p=>{if(!work(all[p][i])&&!cfg.hope[p][i])we35.push(nameOf(p)+" "+md(days[i]))});
@@ -472,11 +836,12 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  add(!vBf.length,"朝食番Aは毎日1人"+(vBf.length?"（いない日："+ds(vBf)+"）":""));
  // runs & offs
  const labels=[0,1,2,3,4,6];const runInfo=[],offInfo=[],single=[];let runNg=[];
- labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0;for(let i=0;i<D;i++){run=work(all[p][i])?run+1:0;mx=Math.max(mx,run)}
-  const lim=k<2?cfg.run12:cfg.run35;if(mx>lim)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
+ labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0,bad=false,bz=false;const lim=k<2?cfg.run12:cfg.run35;
+  for(let i=0;i<D;i++){if(work(all[p][i])){run++;if(cfg.busy[i])bz=true}else{run=0;bz=false}mx=Math.max(mx,run);if(run>(bz?(k<2?cfg.busyRun12:cfg.busyRun35):lim))bad=true}
+  if(bad)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
   const offs=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;const pm=cfg.carry[k].mOff;offInfo.push(nameOf(p)+"="+(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i])?(cfg.gone7.every(Boolean)?"在籍なし":"朝食担当"):(pm?offs+"+前"+pm:offs)));
   for(let i=1;i<D-1;i++)if(!work(all[p][i])&&work(all[p][i-1])&&work(all[p][i+1]))single.push(nameOf(p)+" "+md(days[i]))});
- add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日、3〜5・7は"+cfg.run35+"日）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
+ add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日"+(cfg.busy.some(Boolean)&&cfg.busyRun12!==cfg.run12?"・繁忙期"+cfg.busyRun12+"日":"")+"、3〜5・7は"+cfg.run35+"日"+(cfg.busy.some(Boolean)&&cfg.busyRun35!==cfg.run35?"・繁忙期"+cfg.busyRun35+"日":"")+"）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
  const offBad=labels.some((p,k)=>{const o=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;if(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i]))return false;return k<5?o!==cfg.offReg[k]:(o<cfg.off7min||o>cfg.off7max)});
  add(!offBad,"休みの日数（月度内）："+offInfo.join("、")+(cfg.carry.some(c=>c.mOff)?"　※「前○」は②に入れた、この月度の今回より前の休み":""));
  // hope
@@ -491,6 +856,8 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
   const rmiss=cfg.Rd.map((r,i)=>r&&best.m.rot[i]<0?md(days[i]):null).filter(Boolean);
   if(rmiss.length)out.push({ok:false,txt:"朝食番に入れる正社員がいない日："+rmiss.join("・")});}
  else add(false,"まかない当番を条件どおりに割り振れませんでした（もう一度作成してください）");
+ if(cfg.busy.some(Boolean)){const bi=[];labels.forEach((p,k)=>{let n=0,multi=0;for(let i=0;i<D;i++){if(cfg.busy[i]&&!work(all[p][i])&&all[p][i]!==""&&!cfg.hope[p][i]){n++;if((i>0&&cfg.busy[i-1]&&!work(all[p][i-1])&&all[p][i-1]!=="")) multi++}}if(n)bi.push(nameOf(p)+"="+n+(multi?"（連休"+multi+"）":""))});
+  const bd=days.filter((d,i)=>cfg.busy[i]).length;out.push({ok:null,txt:"繁忙期（"+bd+"日）の休み："+(bi.length?bi.join("、"):"なし")+"　※希望休を除く"})}
  if(single.length)out.push({ok:null,txt:"単発の休み："+single.join("、")});
  
  return out}
