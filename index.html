@@ -323,6 +323,8 @@ $("last8").addEventListener("change",()=>{st.last8=$("last8").value||"";save()})
 $("clearFirst8").addEventListener("click",()=>{st.first8="";$("first8").value="";save()});
 $("clearLast8").addEventListener("click",()=>{st.last8="";$("last8").value="";save()});
 ["mode8","mode7","coverWd","coverBy","rotNext"].forEach(id=>{const el=$(id);el.value=String(st[id]);el.addEventListener("change",()=>{st[id]=(id==="coverWd"||id==="rotNext")?parseInt(el.value,10):el.value;save()})});
+// 朝食を休む曜日を水曜にしたら、その日の朝食番は6を初期値にする（他の曜日は正社員。あとから選び直せる）
+$("coverWd").addEventListener("change",()=>{st.coverBy=st.coverWd===2?"6":"R";$("coverBy").value=st.coverBy;save()});
 $("bfMk").checked=st.bfMk!==false;$("bfMk").addEventListener("change",()=>{st.bfMk=$("bfMk").checked;save()});
 function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!!st.first8&&k<st.first8)}
 function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
