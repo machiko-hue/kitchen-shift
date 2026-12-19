@@ -210,6 +210,9 @@ table.grid th.busy{background:#f6c9c9}
 <label class="row">1・2の連勤上限 <input type="number" id="run12" min="3" max="7"> 日</label>
 <label class="row">3〜5・7の連勤上限 <input type="number" id="run35" min="4" max="8"> 日（できれば1日少なく）</label>
 <label class="row">B（日勤）の最低人数 <input type="number" id="minB" min="1" max="6"> 人</label>
+<label class="row">休みの取り方 <select id="offStyle" style="font-size:15px;padding:6px"><option value="ren">連休（2連休）を優先</option><option value="single">連休にしない（1日ずつ）</option></select></label>
+<div id="noRenBox" class="row" style="flex-wrap:wrap;gap:10px">対象： <span id="noRenList" style="display:flex;flex-wrap:wrap;gap:10px"></span></div>
+<div class="hint">「連休にしない」にすると、チェックした人の休みを1日ずつ離して組みます。希望休（×）はそのまま入れますが、その隣にさらに休みはつけません。繁忙期の中はもともと1日ずつです。</div>
 </div>
 <div class="hint" style="margin-top:8px">そのほかのルール（固定）：月〜水は1か2のどちらか1人だけ出勤／金土日は1〜5全員出勤（希望休を除く。7が日勤にいない日は、どうしても組めない時だけ3〜5が休む）／4か5は毎日どちらか出勤（どうしても組めない時だけ、月〜木に2人とも休む日を作る）／朝食番Aは月火＝6、水〜日＝8、8が休みの日は7がA／まかない当番は均等・中2日以上空ける（中1日は1人月1回まで）・1回の連勤で2回まで／できるだけ2連休</div>
 </details>
@@ -330,6 +333,11 @@ $("coverWd").addEventListener("change",()=>{st.coverBy=st.coverWd===2?"6":"R";$(
 $("bfMk").checked=st.bfMk!==false;$("bfMk").addEventListener("change",()=>{st.bfMk=$("bfMk").checked;save()});
 function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!!st.first8&&k<st.first8)}
 function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
+// 休みの取り方（連休にしない設定）
+{const NR=[0,1,2,3,4,5],lab=["1","2","3","4","5","7"];if(!Array.isArray(st.noRen))st.noRen=[true,true,true,true,true,true];
+ const drawNR=()=>{$("noRenBox").classList.toggle("hidden",st.offStyle!=="single");$("noRenList").innerHTML=NR.map(k=>"<label><input type='checkbox' data-k='"+k+"' style='width:20px;height:20px'"+(st.noRen[k]?" checked":"")+"> "+lab[k]+"</label>").join("")};
+ $("offStyle").value=st.offStyle||"ren";$("offStyle").addEventListener("change",()=>{st.offStyle=$("offStyle").value;save();drawNR()});
+ $("noRenList").addEventListener("change",e=>{const k=+e.target.dataset.k;st.noRen[k]=e.target.checked;save()});drawNR()}
 ["off7min","off7max","run12","run35","minB"].forEach(k=>{const el=$(k);el.value=st[k];el.addEventListener("change",()=>{const v=parseInt(el.value,10);if(!isNaN(v)){st[k]=v;save();renderPeriod()}})});
 
 function isBusy(d){const k=key(d);return (st.busy||[]).some(r=>k>=r.s&&k<=r.e)}
@@ -699,7 +707,9 @@ self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
    const pr=c.carry[k];
    let i=0;while(i<D){if(!row[i]){let j=i;while(j<D&&!row[j])j++;let L=j-i;const leftWork=i===0?pr.prevRun>0:true;if(i===0)L+=pr.prevOff;
      let bz=false;for(let q=i;q<j;q++)if(c.busy[q]&&!hopeOff[k][q])bz=true;
-     if(bz){if(L>=2)t+=400*(L-1)}else{if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2)}i=j}else i++}
+     let free=0;for(let q=i;q<j;q++)if(!hopeOff[k][q]&&!(k===5&&(c.gone7[q]||c.lock7[q])))free++;if(k===5)for(let q=i;q<j;q++)if(c.gone7[q]||c.lock7[q])free=0;
+     if(c.noRen[k]){if(L>=2&&free>=1)s+=250*(L-1)}
+     else if(bz){if(L>=2)t+=400*(L-1)}else{if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2)}i=j}else i++}
    if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1&&!c.busy.slice(a-9,a+1).some(Boolean))t+=300}}
    let run=row[0]?pr.prevRun:0;const L2=lim(k);
    {let i=0;const pre=row[0]?pr.prevRun:0;while(i<D){if(row[i]){let j=i,bz=false;while(j<D&&row[j]){if(c.busy[j])bz=true;j++}const len=j-i+(i===0?pre:0);
@@ -792,7 +802,7 @@ function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
   const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
   const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
  const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
- return {days,cfg:{D,wd,busy:days.map(isBusy),busy12:!!st.busy12,busyCap:st.busyCapOn?(st.busyCap==null?2:st.busyCap):-1,busyRun12:st.busyRun12||st.run12,busyRun35:st.busyRun35||st.run35,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+ return {days,cfg:{D,wd,busy:days.map(isBusy),busy12:!!st.busy12,noRen:[0,1,2,3,4,5].map(k=>st.offStyle==="single"&&!!(st.noRen||[])[k]),busyCap:st.busyCapOn?(st.busyCap==null?2:st.busyCap):-1,busyRun12:st.busyRun12||st.run12,busyRun35:st.busyRun35||st.run35,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
 
 function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
  $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
@@ -858,7 +868,9 @@ function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;c
  else add(false,"まかない当番を条件どおりに割り振れませんでした（もう一度作成してください）");
  if(cfg.busy.some(Boolean)){const bi=[];labels.forEach((p,k)=>{let n=0,multi=0;for(let i=0;i<D;i++){if(cfg.busy[i]&&!work(all[p][i])&&all[p][i]!==""&&!cfg.hope[p][i]){n++;if((i>0&&cfg.busy[i-1]&&!work(all[p][i-1])&&all[p][i-1]!=="")) multi++}}if(n)bi.push(nameOf(p)+"="+n+(multi?"（連休"+multi+"）":""))});
   const bd=days.filter((d,i)=>cfg.busy[i]).length;out.push({ok:null,txt:"繁忙期（"+bd+"日）の休み："+(bi.length?bi.join("、"):"なし")+"　※希望休を除く"})}
- if(single.length)out.push({ok:null,txt:"単発の休み："+single.join("、")});
+ if(cfg.noRen.some(Boolean)){const ng=[];labels.forEach((p,k)=>{if(!cfg.noRen[k])return;for(let i=1;i<D;i++){const o=x=>!work(all[p][x])&&all[p][x]!=="";if(o(i)&&o(i-1)&&!(cfg.hope[p][i]&&cfg.hope[p][i-1]))ng.push(nameOf(p)+" "+md(days[i-1])+"〜"+md(days[i]))}});
+  add(!ng.length,"連休にしない（"+labels.filter((p,k)=>cfg.noRen[k]).map(nameOf).join("・")+"）"+(ng.length?"（連休になった所："+ng.join("、")+"。1〜5は金土日が出勤なので、休みが多い月は月〜木だけでは離しきれず、1人1回ほど連休が残ることがあります）":""))}
+ if(single.length&&!cfg.noRen.some(Boolean))out.push({ok:null,txt:"単発の休み："+single.join("、")});
  
  return out}
 
